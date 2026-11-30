@@ -17,7 +17,7 @@ def _pipe_length_rise(pipe: dict[str, Any]) -> tuple[float, float]:
         return float(pipe["length_m"]), float(pipe.get("elevation_m") or 0.0)
     points = pipe.get("centerline_m") or []
     length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
-    rise = float(points[-1][2]) - float(points[0][2]) if len(points) >= 2 else 0.0
+    rise = float(points[-1][1]) - float(points[0][1]) if len(points) >= 2 else 0.0
     return length, rise
 
 

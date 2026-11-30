@@ -223,6 +223,7 @@ class ResultExtractRequest(BaseModel):
     quantity_kind: Literal["point", "delta"] = "point"
     range: ResultRangeRequest | None = None
     excel_bom: bool = False
+    workbook: bool = False
 
 
 class ResultPlotRequest(BaseModel):

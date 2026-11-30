@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from .config import exports_root
 from .genkey_static import OlgaInputError, file_sha256
 
-ArtifactKind = Literal["csv", "png", "pdf"]
+ArtifactKind = Literal["csv", "xlsx", "png", "pdf"]
 
 
 class ArtifactLineage(TypedDict):
@@ -44,6 +44,7 @@ _ARTIFACT_ID: Final = re.compile(r"^artifact_[0-9a-f]{32}$")
 _SHA256: Final = re.compile(r"^[0-9a-f]{64}$")
 _KIND_CONTRACT: Final[dict[ArtifactKind, tuple[str, str]]] = {
     "csv": (".csv", "text/csv"),
+    "xlsx": (".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     "png": (".png", "image/png"),
     "pdf": (".pdf", "application/pdf"),
 }
@@ -90,7 +91,7 @@ class _ArtifactReceiptModel(BaseModel):
 
     artifact_id: str = Field(pattern=r"^artifact_[0-9a-f]{32}$")
     kind: ArtifactKind
-    mime: Literal["text/csv", "image/png", "application/pdf"]
+    mime: Literal["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/png", "application/pdf"]
     size_bytes: int = Field(strict=True, ge=0)
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     suggested_filename: str = Field(min_length=1, max_length=255)

@@ -212,3 +212,17 @@ test('a row without a unit (PID gain) gets no stray space or empty brackets (0.1
   assert.equal(withUnit(pressure, '20'), '20 bar');
   assert.equal(unitInBrackets(pressure), ' (bar)');
 });
+
+test('a pipe rise is shown and typed in m, may be negative, and stays inside the grammar range', async () => {
+  const { translate } = await import('../src/i18n/index.ts');
+  assert.equal(displayUnit('elevation_m'), 'm');
+  assert.deepEqual(parseCell('elevation_m', '-30'), { ok: true, value: -30 });
+  assert.deepEqual(parseCell('elevation_m', '0'), { ok: true, value: 0 });
+  assert.deepEqual(parseCell('elevation_m', '10000001'), { ok: false, error: 'caseEdit.error.range.elevation_m' });
+  assert.deepEqual(parseCell('elevation_m', '-10000001'), { ok: false, error: 'caseEdit.error.range.elevation_m' });
+  const row = { id: 'e', field: 'elevation_m', value: 0, op: { op: 'set_pipe_elevation', flowpath: 'FLOWPATH_1', pipe: 'Pipe_2' } };
+  assert.deepEqual(buildOperations([row], { e: '60' }).operations, [{ op: 'set_pipe_elevation', flowpath: 'FLOWPATH_1', pipe: 'Pipe_2', elevation_m: 60 }]);
+  for (const locale of ['en', 'ko']) {
+    for (const key of ['caseEdit.field.elevation_m', 'caseEdit.error.range.elevation_m']) assert.notEqual(translate(locale, key), key, `${locale} ${key}`);
+  }
+});

@@ -64,6 +64,7 @@ def csv_export(
     variables = args["variables"]
     position = args.get("position")
     view = _view_options(args)
+    book = {"workbook": True} if args.get("workbook") else {}
     if position is not None:
         if len(variables) != 1:
             raise ToolError("A selected-series CSV requires exactly one variable.")
@@ -72,6 +73,7 @@ def csv_export(
             variables[0],
             position,
             **view,
+            **book,
         )
     else:
         if view:
@@ -81,13 +83,16 @@ def csv_export(
             variables,
             args.get("branch"),
             args.get("timestep"),
+            **book,
         )
-    if not output.get("ok") or not output.get("csv"):
+    if not output.get("ok") or not output.get("csv") or (book and not output.get("xlsx")):
         raise ToolError("Result CSV export failed; no artifact was issued.")
     source_hash = str(
         output.get("source_sha256_before") or results.file_sha256(Path(source))
     )
     lineage = _lineage(result_id, source_hash, "results_csv")
+    if book:
+        return _receipt(str(output["xlsx"]), "xlsx", lineage)
     return _receipt(str(output["csv"]), "csv", lineage)
 
 

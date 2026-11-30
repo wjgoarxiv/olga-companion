@@ -385,6 +385,7 @@ def report_compare(args: ToolArgs, paths: PathBindings = DEFAULT_PATHS) -> ToolR
         args.get("variables"),
         args.get("branch"),
         args.get("timestep"),
+        workbook=bool(args.get("workbook")),
     )
 
 

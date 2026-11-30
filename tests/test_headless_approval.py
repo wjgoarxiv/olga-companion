@@ -114,7 +114,7 @@ def test_writers_force_a_prompt_and_readers_are_marked_read_only():
 
 def test_the_plugin_ships_no_rule_that_allows_a_writer():
     plugin = ROOT / "plugin"
-    texts = [p.read_text(encoding="utf-8") for p in plugin.rglob("*") if p.is_file()] if plugin.is_dir() else []
+    texts = [p.read_text(encoding="utf-8") for p in plugin.rglob("*") if p.is_file() and p.suffix != ".png"] if plugin.is_dir() else []
     for text in texts:
         assert "allowedTools" not in text and "permissions" not in text
         for name in SIDE_EFFECT:

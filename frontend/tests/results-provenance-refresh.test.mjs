@@ -55,7 +55,7 @@ test('PPL plots a spatial profile while TPL graph and exact selected CSV export 
   assert.match(results, /<ProfileControls[\s>]/);
   assert.match(plotTab, /TrendChart/, 'the plot tab renders the trend chart');
   assert.match(results, />\s*\{t\('analysis\.exportCsv'\)\}\s*<\/Button>/s);
-  assert.match(results, /session\.exportSelectedCsv\(overlay\.activeFileId \?\? selected\.id, overlay\.activeVariable\.variable, overlay\.activeVariable\.position, overlay\.viewSpec, csvExcelBom\)/);
+  assert.match(results, /session\.exportSelectedCsv\(overlay\.activeFileId \?\? selected\.id, overlay\.activeVariable\.variable, overlay\.activeVariable\.position, overlay\.viewSpec, csvExcelBom, workbook\)/);
   assert.match(results, /csvExport\.row_count/);
   assert.match(results, /artifact=\{csvExport\.download_path\}/);
 });

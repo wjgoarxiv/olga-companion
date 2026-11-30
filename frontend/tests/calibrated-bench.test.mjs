@@ -37,7 +37,7 @@ test('ResultsView guards stale series and export responses and shares the chart 
   assert.match(sources, /session\.fetchSeries\(selected\.id, variable\.variable, variable\.position, nextView\)/);
   // The file of the active series (another run's file for a cross-run series); behaviour in cross-run-hooks.test.mjs.
   assert.match(sources, /session\.exportPublicationPlot\(overlay\.activeFileId \?\? selected\.id, overlay\.activeVariable\.variable, overlay\.activeVariable\.position, overlay\.viewSpec\)/);
-  assert.match(sources, /session\.exportSelectedCsv\(overlay\.activeFileId \?\? selected\.id, overlay\.activeVariable\.variable, overlay\.activeVariable\.position, overlay\.viewSpec, csvExcelBom\)/);
+  assert.match(sources, /session\.exportSelectedCsv\(overlay\.activeFileId \?\? selected\.id, overlay\.activeVariable\.variable, overlay\.activeVariable\.position, overlay\.viewSpec, csvExcelBom, workbook\)/);
   assert.match(sources, /publication\.publication\.font_family/, 'the export receipt reports the backend-resolved portable font');
   assert.doesNotMatch(sources, /meta=\{`Pretendard/, 'the receipt never claims a font that was not embedded');
 });

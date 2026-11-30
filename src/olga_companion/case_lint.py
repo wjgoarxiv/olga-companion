@@ -159,6 +159,7 @@ _TABLE_PATHS: Final = {
     ("set_valve_opening", "opening"): "VALVE.OPENING",
     ("set_pipe_roughness", "roughness_m"): "PIPE.ROUGHNESS",
     ("set_pipe_length", "length_m"): "PIPE.LSEGMENT",
+    ("set_pipe_elevation", "elevation_m"): "PIPE.YEND",
     ("set_pipe_geometry", "diameter_m"): "PIPE.DIAMETER",
     ("set_thermal_value", "ambient_temperature_c"): "HEATTRANSFER.TAMBIENT",
     ("set_thermal_value", "outer_heat_transfer_coefficient_w_m2k"): "HEATTRANSFER.HAMBIENT",
@@ -177,6 +178,7 @@ _TABLE_PATHS: Final = {
 # LENGTH and moves the end points of that pipe and every later one.
 _TABLE_ALSO: Final = {
     ("set_pipe_length", "length_m"): ("PIPE.LENGTH", "PIPE.XEND", "PIPE.YEND", "PIPE.ZEND"),
+    ("set_pipe_elevation", "elevation_m"): ("PIPE.ELEVATION", "PIPE.XEND", "PIPE.ZEND"),
 }
 
 

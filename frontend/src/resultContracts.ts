@@ -133,6 +133,8 @@ export interface CsvExport {
   readonly unit: string | null;
   readonly download_path: string;
   readonly row_count: number;
+  /** The download is an Excel workbook (.xlsx) rather than the CSV. */
+  readonly workbook?: boolean;
 }
 
 export type ChatSeriesRow = {
@@ -160,8 +162,8 @@ export type ChatSeriesReceipt = {
   readonly lineage: Readonly<Record<string, unknown>>;
 };
 
-export type ArtifactKind = 'csv' | 'png' | 'pdf';
-export type ArtifactMime = 'text/csv' | 'image/png' | 'application/pdf';
+export type ArtifactKind = 'csv' | 'xlsx' | 'png' | 'pdf';
+export type ArtifactMime = 'text/csv' | 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' | 'image/png' | 'application/pdf';
 export type ArtifactReceiptAction = 'download' | 'open_in_results' | 'native_save_as';
 
 export type ArtifactReceipt = {

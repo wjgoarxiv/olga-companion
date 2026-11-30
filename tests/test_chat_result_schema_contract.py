@@ -267,8 +267,10 @@ def test_artifact_receipt_is_opaque_hash_bound_and_actionable() -> None:
         "actions",
     } <= set(receipt["required"])
     assert "path" not in properties
-    assert properties["kind"]["enum"] == ["csv", "png", "pdf"]
-    assert properties["mime"]["enum"] == ["text/csv", "image/png", "application/pdf"]
+    assert properties["kind"]["enum"] == ["csv", "xlsx", "png", "pdf"]
+    assert properties["mime"]["enum"] == [
+        "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/png", "application/pdf",
+    ]
     assert properties["sha256"] == {"type": "string", "pattern": "^[0-9a-f]{64}$"}
     assert properties["actions"]["items"]["enum"] == [
         "download",

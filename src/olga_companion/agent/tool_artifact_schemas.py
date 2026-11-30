@@ -42,8 +42,8 @@ LINEAGE_SCHEMA: Final = _object(
 ARTIFACT_RECEIPT_SCHEMA: Final = _object(
     {
         "artifact_id": _STRING,
-        "kind": {"type": "string", "enum": ["csv", "png", "pdf"]},
-        "mime": {"type": "string", "enum": ["text/csv", "image/png", "application/pdf"]},
+        "kind": {"type": "string", "enum": ["csv", "xlsx", "png", "pdf"]},
+        "mime": {"type": "string", "enum": ["text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/png", "application/pdf"]},
         "size_bytes": {"type": "integer", "minimum": 0},
         "sha256": _SHA256,
         "suggested_filename": _STRING,

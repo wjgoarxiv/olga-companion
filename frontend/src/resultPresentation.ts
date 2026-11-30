@@ -343,6 +343,7 @@ export function isArtifactReceipt(value: unknown): boolean {
   ));
   if (!validActions) return false;
   return (value.kind === 'csv' && value.mime === 'text/csv')
+    || (value.kind === 'xlsx' && value.mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     || (value.kind === 'png' && value.mime === 'image/png')
     || (value.kind === 'pdf' && value.mime === 'application/pdf');
 }

@@ -57,7 +57,8 @@ type ResultsLayoutProps = {
   readonly changeView: (nextView: SeriesViewSpec) => void;
   readonly activateSeries: (key: string) => void;
   readonly exportPlot: () => void;
-  readonly exportCsv: () => void;
+  readonly exportCsv: (workbook?: boolean) => void;
+  readonly csvWorkbook: boolean;
   readonly csvExcelBom: boolean;
   readonly setCsvExcelBom: (on: boolean) => void;
   readonly branches: readonly string[];
@@ -79,7 +80,7 @@ export default function ResultsLayout(props: ResultsLayoutProps) {
     results, selected, variables: vars, overlay, publication, csvExport, rootLabel, wsRoot,
     activeCaseName, workspaceCases, inventoryLoading, variablesLoading, loading,
     figureExportLoading, csvExportLoading, error, figureExportError, csvExportError,
-    onOpenRun, refreshResults, openFile, pickVar, changeView, activateSeries, exportPlot, exportCsv,
+    onOpenRun, refreshResults, openFile, pickVar, changeView, activateSeries, exportPlot, exportCsv, csvWorkbook,
     csvExcelBom, setCsvExcelBom,
     branches, timesteps, branch, timestep, profile, profileLoading, profileError, profileErrorCode,
     changeBranch, changeTimestep,
@@ -197,6 +198,7 @@ export default function ResultsLayout(props: ResultsLayoutProps) {
                       csvExportError={csvExportError}
                       exportPlot={exportPlot}
                       exportCsv={exportCsv}
+                      csvWorkbook={csvWorkbook}
                       csvExcelBom={csvExcelBom}
                       setCsvExcelBom={setCsvExcelBom}
                     />

@@ -43,12 +43,12 @@ test('the review card lists the validator warnings of the new case', () => {
   assert.match(api, /warnings\?: readonly string\[\]/);
 });
 
-test('a case the app did not make says its end time and pipe lengths can be changed here', async () => {
+test('a case the app did not make says its end time and pipe values can be changed here', async () => {
   const { translate } = await import('../src/i18n/index.ts');
   assert.match(source, /rows && !rows\.marked && rows\.rows\.length > 0 \? t\('caseEdit\.ledeOwner'/);
   assert.doesNotMatch(source, /ledeEndOnly/);
-  assert.match(translate('ko', 'caseEdit.ledeOwner', { name: 'a.genkey' }), /종료 시간과 관 길이/);
-  assert.match(translate('en', 'caseEdit.ledeOwner', { name: 'a.genkey' }), /end time and pipe lengths/);
+  assert.match(translate('ko', 'caseEdit.ledeOwner', { name: 'a.genkey' }), /종료 시간과 관마다 거칠기·지름·길이·높이 변화/);
+  assert.match(translate('en', 'caseEdit.ledeOwner', { name: 'a.genkey' }), /end time and the roughness, diameter, length and rise of each pipe/);
 });
 
 test('the table styles stay square and use tokens', () => {

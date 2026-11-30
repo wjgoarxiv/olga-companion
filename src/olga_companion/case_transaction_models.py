@@ -116,6 +116,15 @@ class SetPipeLength(ClosedCaseModel):
     length_m: PipeLength
 
 
+class SetPipeElevation(ClosedCaseModel):
+    """How far one pipe rises (+) or falls (-) from start to end; its length stays the same."""
+
+    op: Literal["set_pipe_elevation"]
+    flowpath: Label
+    pipe: Label
+    elevation_m: Annotated[float, Field(strict=True, ge=-10_000_000.0, le=10_000_000.0, allow_inf_nan=False)]
+
+
 class SetPipeSections(ClosedCaseModel):
     op: Literal["set_pipe_sections"]
     flowpath: Label
@@ -215,6 +224,7 @@ EditOperation: TypeAlias = Annotated[
     | SetPipeGeometry
     | SetPipeSections
     | SetPipeLength
+    | SetPipeElevation
     | SetBoundaryPressure
     | SetBoundaryTemperature
     | SetPipeRoughness

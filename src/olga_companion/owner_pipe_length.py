@@ -20,6 +20,7 @@ _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _UNIT = r"(?:\s*(?P<unit>[A-Za-z]+)\b(?!\s*=))?"
 _SCALAR = re.compile(rf"(?<![A-Za-z0-9_])(?P<key>[A-Z]+)\s*=\s*(?P<number>{_NUMBER}){_UNIT}", re.IGNORECASE)
 _LIST = re.compile(rf"(?<![A-Za-z0-9_])LSEGMENT\s*=\s*\((?P<numbers>[^)]*)\){_UNIT}", re.IGNORECASE)
+_TERMINALS = re.compile(r"TERMINALS\s*=\s*\((?P<items>[^)]*)\)", re.IGNORECASE)
 _LABEL = re.compile(r"(?<![A-Za-z0-9_])(?P<key>LABEL|TAG)\s*=\s*\"?(?P<value>[^\",\s\\]+)\"?", re.IGNORECASE)
 
 
@@ -148,7 +149,7 @@ def owner_pipe_lengths(text: str) -> list[tuple[str, str, float]]:
                 # The longest allowed length: no pipe rises more than that, so only a pipe the
                 # edit cannot read or rewrite is refused here.
                 probe = SetPipeLength(op="set_pipe_length", flowpath=tag, pipe=label, length_m=10_000_000.0)
-                _, before = _length_edits(text, _flowpath(text, blocks, tag), probe)
+                before = _length_edits(text, _flowpath(text, blocks, tag), probe).before
             except (OwnerEditError, ValidationError):
                 continue
             if math.isfinite(before):
@@ -157,36 +158,86 @@ def owner_pipe_lengths(text: str) -> list[tuple[str, str, float]]:
 
 
 def apply_owner_pipe_length(text: str, operation: SetPipeLength) -> tuple[str, SemanticDiff]:
-    block = _flowpath(text, _blocks(text, _statements(text)), operation.flowpath)
-    edits, before = _length_edits(text, block, operation)
+    statements = _statements(text)
+    block = _flowpath(text, _blocks(text, statements), operation.flowpath)
+    planned = _length_edits(text, block, operation)
     revised = text
+    edits = planned.edits + _outlet_node_edits(text, statements, block, planned.shift)
     for begin, finish, replacement in sorted(edits, reverse=True):
         revised = revised[:begin] + replacement + revised[finish:]
     return revised, SemanticDiff(
-        f"flowpaths.{operation.flowpath}.pipes.{operation.pipe}.length_m", before, operation.length_m
+        f"flowpaths.{operation.flowpath}.pipes.{planned.label}.length_m", planned.before, operation.length_m
     )
 
 
-def _length_edits(
-    text: str, block: list[_Statement], operation: SetPipeLength
-) -> tuple[list[tuple[int, int, str]], float]:
-    """The (start, end, replacement) spans that give one pipe of `block` its new length, and its old length in m."""
-    pipes = [s for s in block if s.keyword == "PIPE"]
-    chosen = [s for s in pipes if (_label_of(text, s, "LABEL") or "").casefold() == operation.pipe.casefold()]
-    if len(chosen) != 1:
-        raise OwnerEditError("unknown_target", f"Edit target does not exist: {operation.flowpath}/{operation.pipe}")
-    pipe = chosen[0]
+def _outlet_node_edits(
+    text: str, statements: list[_Statement], block: list[_Statement], shift: tuple[float, ...] | None
+) -> list[tuple[int, int, str]]:
+    """Move the node on the flowpath's OUTLET by `shift` when it sat exactly on the old line end."""
+    ends = [_point(_scalars(text, s), "END") for s in block if s.keyword == "PIPE"]
+    tag = _label_of(text, block[0], "TAG")
+    if not shift or not any(shift) or not ends or ends[-1] is None or not tag:
+        return []
+    partners: set[str] = set()
+    for statement in statements:
+        match = _TERMINALS.search(text, statement.start, statement.end) if statement.keyword == "CONNECTION" else None
+        items = [item.split() for item in match.group("items").split(",")] if match else []
+        if any(len(i) == 2 and i[0].casefold() == tag.casefold() and i[1].upper() == "OUTLET" for i in items):
+            partners |= {i[0].casefold() for i in items if len(i) == 2 and i[0].casefold() != tag.casefold()}
+    edits: list[tuple[int, int, str]] = []
+    node: str | None = None
+    for statement in statements:
+        if statement.keyword == "NETWORKCOMPONENT":
+            body = text[statement.start:statement.end].upper().replace(" ", "")
+            node = (_label_of(text, statement, "TAG") or "").casefold() if "TYPE=NODE" in body else None
+        elif statement.keyword == "PARAMETERS" and node in partners:
+            coords: dict[str, _Value] = {}
+            for match in _SCALAR.finditer(text, statement.start, statement.end):
+                key, unit = match.group("key").upper(), (match.group("unit") or "m").lower()
+                if key in {"X", "Y", "Z"} and unit in _TO_M:
+                    coords[key] = _Value(float(match.group("number")), unit, match.start("number"), match.end("number"))
+            if "X" not in coords or "Y" not in coords:
+                continue
+            point = (coords["X"].metres, coords["Y"].metres, coords["Z"].metres if "Z" in coords else 0.0)
+            if math.dist(point, ends[-1]) > 1e-6:
+                continue
+            for axis, delta in zip("XYZ", shift):
+                value = coords.get(axis)
+                if value is not None and delta:
+                    edits.append((value.start, value.end, _render(value.number + delta / _TO_M[value.unit])))
+    return edits
 
+
+def _pipe_start(text: str, block: list[_Statement], pipe: _Statement) -> tuple[float, float, float] | None:
+    """Where `pipe` starts: the previous pipe's end point, or the GEOMETRY start for the first one."""
     point: tuple[float, float, float] | None = None
-    start: tuple[float, float, float] | None = None
     for statement in block:
         if statement.keyword == "GEOMETRY":
             point = _point(_scalars(text, statement), "START") or (0.0, 0.0, 0.0)
         elif statement.keyword == "PIPE":
             if statement is pipe:
-                start = point
-                break
+                return point
             point = _point(_scalars(text, statement), "END")
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class _LengthEdit:
+    edits: list[tuple[int, int, str]]
+    before: float
+    label: str
+    shift: tuple[float, ...] | None
+
+
+def _length_edits(text: str, block: list[_Statement], operation: SetPipeLength) -> _LengthEdit:
+    """The (start, end, replacement) spans that give one pipe of `block` its new length, its old
+    length in m, its label as written and how far the end points after it move."""
+    pipes = [s for s in block if s.keyword == "PIPE"]
+    chosen = [s for s in pipes if (_label_of(text, s, "LABEL") or "").casefold() == operation.pipe.casefold()]
+    if len(chosen) != 1:
+        raise OwnerEditError("unknown_target", f"Edit target does not exist: {operation.flowpath}/{operation.pipe}")
+    pipe = chosen[0]
+    start = _pipe_start(text, block, pipe)
 
     values = _scalars(text, pipe)
     segments = _LIST.search(text, pipe.start, pipe.end)
@@ -223,6 +274,7 @@ def _length_edits(
         edits.append((length.start, length.end, _render(operation.length_m / _TO_M[length.unit])))
 
     later = [s for s in pipes if s.start > pipe.start]
+    shift: tuple[float, ...] | None = None
     if end is not None and start is not None:
         moved = tuple(a + (b - a) * ratio for a, b in zip(start, end))
         shift = tuple(m - e for m, e in zip(moved, end))
@@ -238,4 +290,4 @@ def _length_edits(
         raise OwnerEditError(
             "unsupported_operation", f"Later pipes are drawn by coordinates but {operation.pipe} is not."
         )
-    return edits, before
+    return _LengthEdit(edits, before, _label_of(text, pipe, "LABEL") or operation.pipe, shift)

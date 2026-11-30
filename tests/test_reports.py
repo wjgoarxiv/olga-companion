@@ -104,10 +104,42 @@ def test_compare_requires_two_files() -> None:
         compare_cases([str(TPL)], labels=["only"], variables=["PT"])
 
 
-def test_compare_rejects_ppl_inputs() -> None:
-    # The comparator's .ppl mode ignores --json, so .ppl comparison is not offered.
-    with pytest.raises(ValueError, match="Only .tpl"):
-        compare_cases([str(EVAL_PPL), str(EVAL_PPL)], labels=["a", "b"], variables=["HOL"])
+def _changed_ppl(tmp_path: Path) -> Path:
+    text = EVAL_PPL.read_text(encoding="utf-8")
+    last = "4.000000e-01 4.100000e-01 4.200000e-01 4.300000e-01 4.400000e-01"
+    assert text.count(last) == 1
+    changed = tmp_path / "changed.ppl"
+    changed.write_text(text.replace(last, "5.000000e-01 4.100000e-01 4.200000e-01 4.300000e-01 4.400000e-01"), encoding="utf-8")
+    return changed
+
+
+def test_compare_ppl_profiles_at_one_time(tmp_path: Path) -> None:
+    changed = _changed_ppl(tmp_path)
+    before = file_sha256(EVAL_PPL), file_sha256(changed)
+    result = compare_cases([str(EVAL_PPL), str(changed)], labels=["base", "wet"], variables=["HOL"], branch="Pipeline")
+    assert result["ok"] is True
+    base, wet = result["comparison"]
+    assert (base["label"], base["variable"], base["branch"], base["timestep"]) == ("base", "HOL", "Pipeline", 3600.0)
+    assert (base["min"], base["max"], base["final"]) == (0.33, 0.44, 0.33)
+    assert wet["max"] == 0.5 and base["max_abs_diff"] == 0.0
+    assert (wet["max_abs_diff"], base["mean"]) == (0.1, 0.39)
+    assert (file_sha256(EVAL_PPL), file_sha256(changed)) == before
+    assert all(entry["mutated"] is False for entry in result["sources"])
+
+
+def test_compare_ppl_at_an_earlier_time_and_two_variables(tmp_path: Path) -> None:
+    result = compare_cases([str(EVAL_PPL), str(_changed_ppl(tmp_path))], variables=["HOL", "TM"], branch="Pipeline", timestep=0)
+    assert [(row["variable"], row["timestep"]) for row in result["comparison"]] == [("HOL", 0.0), ("HOL", 0.0), ("TM", 0.0), ("TM", 0.0)]
+    assert all(row["max_abs_diff"] == 0.0 for row in result["comparison"])
+
+
+def test_compare_ppl_needs_a_branch_and_variables_and_one_file_kind() -> None:
+    with pytest.raises(ValueError, match="branch"):
+        compare_cases([str(EVAL_PPL), str(EVAL_PPL)], variables=["HOL"])
+    with pytest.raises(ValueError, match="variables"):
+        compare_cases([str(EVAL_PPL), str(EVAL_PPL)], branch="Pipeline")
+    with pytest.raises(ValueError, match="same kind"):
+        compare_cases([str(EVAL_PPL), str(TPL)], variables=["HOL"], branch="Pipeline")
 
 
 def test_report_trust_boundaries(tmp_path: Path) -> None:

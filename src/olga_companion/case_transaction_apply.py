@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 from typing_extensions import override
 from .case_spec import CaseSpec
@@ -19,6 +21,7 @@ from .case_transaction_models import (
     SetIntegration,
     SetOutputs,
     SetPipeGeometry,
+    SetPipeElevation,
     SetPipeLength,
     SetPipeRoughness,
     SetPipeSections,
@@ -128,6 +131,57 @@ def _set_pipe_length(spec: CaseSpec, operation: SetPipeLength) -> tuple[CaseSpec
     )
 
 
+def _set_pipe_elevation(spec: CaseSpec, operation: SetPipeElevation) -> tuple[CaseSpec, SemanticDiff]:
+    """Turn one pipe about its start in its vertical plane (y is up), keeping its length; the
+    pipes after it move with its end point."""
+    wanted = operation.elevation_m
+    flowpaths: list[FlowpathSpec] = []
+    before: float | None = None
+    for flowpath in spec.flowpaths:
+        if flowpath.label != operation.flowpath:
+            flowpaths.append(flowpath)
+            continue
+        pipes: list[PipeSpec] = []
+        shift: tuple[float, float, float] | None = None
+        for pipe in flowpath.pipes:
+            if shift is not None and pipe.centerline_m is not None:
+                pipe = pipe.model_copy(update={"centerline_m": tuple(
+                    (x + shift[0], y + shift[1], z + shift[2]) for x, y, z in pipe.centerline_m
+                )})
+            if pipe.label == operation.pipe:
+                length = pipe.length
+                if abs(wanted) > length + 1e-9:
+                    raise UnsupportedEditError(
+                        f"{operation.flowpath}/{operation.pipe}: a rise or fall of {abs(wanted):g} m is longer "
+                        f"than the pipe ({length:g} m)"
+                    )
+                if pipe.centerline_m is None:
+                    before = float(pipe.elevation_m or 0.0)
+                    pipe = pipe.model_copy(update={"elevation_m": wanted})
+                else:
+                    start, end = pipe.centerline_m
+                    before = end[1] - start[1]
+                    across = math.hypot(end[0] - start[0], end[2] - start[2])
+                    if abs(wanted - before) > 1e-9:
+                        if across < 1e-9:
+                            raise UnsupportedEditError(
+                                f"{operation.flowpath}/{operation.pipe} is vertical, so it has no horizontal "
+                                "direction to keep"
+                            )
+                        reach = math.sqrt(max(length * length - wanted * wanted, 0.0)) / across
+                        moved = (start[0] + (end[0] - start[0]) * reach, start[1] + wanted,
+                                 start[2] + (end[2] - start[2]) * reach)
+                        shift = (moved[0] - end[0], moved[1] - end[1], moved[2] - end[2])
+                        pipe = pipe.model_copy(update={"centerline_m": (start, moved)})
+            pipes.append(pipe)
+        flowpaths.append(flowpath.model_copy(update={"pipes": tuple(pipes)}))
+    if before is None:
+        raise UnknownTargetError(f"{operation.flowpath}/{operation.pipe}")
+    return spec.model_copy(update={"flowpaths": tuple(flowpaths)}), SemanticDiff(
+        f"flowpaths.{operation.flowpath}.pipes.{operation.pipe}.elevation_m", before, wanted
+    )
+
+
 def apply_operation(
     spec: CaseSpec, operation: EditOperation
 ) -> tuple[CaseSpec, SemanticDiff]:
@@ -135,6 +189,8 @@ def apply_operation(
     match operation:
         case SetPipeLength():
             return _set_pipe_length(spec, operation)
+        case SetPipeElevation():
+            return _set_pipe_elevation(spec, operation)
         case SetIntegration(end_time_s=end_time):
             before = spec.integration.end_time_s
             updated = spec.model_copy(update={

@@ -24,7 +24,10 @@ from .case_spec_validation import JsonValue
 from .case_transaction_apply import UnknownTargetError, UnsupportedEditError, apply_operation
 from .case_transaction_models import (
     SetIntegration,
+    SetPipeElevation,
+    SetPipeGeometry,
     SetPipeLength,
+    SetPipeRoughness,
     BackupReceipt,
     RollbackReceipt,
     SemanticDiff,
@@ -37,6 +40,8 @@ from .case_transaction_models import (
     parse_operation,
 )
 from .owner_pipe_length import OwnerEditError, apply_owner_pipe_length
+from .owner_pipe_elevation import apply_owner_pipe_elevation
+from .owner_pipe_values import apply_owner_pipe_value
 from .case_transaction_store import PublishTransaction, load_transaction, persist_transaction
 
 _HASH = re.compile(r"[0-9a-f]{64}")
@@ -99,6 +104,24 @@ def _safe_source(source: Path, workspace_root: Path) -> Path:
 
 def _snapshot(spec: CaseSpec, index: int, previous: str | None) -> Snapshot:
     return Snapshot(index=index, spec_hash=case_spec_hash(spec), previous_hash=previous)
+
+
+_FIELD = re.compile(r"[a-z][a-z0-9_]{0,40}")
+
+
+def _grammar_message(exc: ValidationError) -> str:
+    """Why an operation was refused, naming only fields of the grammar, never caller text."""
+    first = exc.errors()[0]
+    if first["type"] == "extra_forbidden":
+        reason = "unknown field"
+    elif first["type"] == "union_tag_invalid":
+        reason = "unknown op"
+    elif first["type"] == "union_tag_not_found":
+        reason = "missing op"
+    else:
+        fields = [str(part) for part in first["loc"][1:] if _FIELD.fullmatch(str(part))]
+        reason = f"{'.'.join(fields) or 'value'}: {first['msg'][:80]}"
+    return f"Operation is outside the closed edit grammar: {reason}."
 
 
 def _failure(
@@ -167,9 +190,9 @@ def plan_case_edits(
     for index, raw in enumerate(operations):
         try:
             operation = parse_operation(dict(raw))
-        except ValidationError:
+        except ValidationError as exc:
             evidence = json.dumps(raw, ensure_ascii=False, sort_keys=True)
-            return _failure(transaction_id, actual_hash, snapshots, index, "unsupported_operation", "Operation is outside the closed edit grammar.", evidence)
+            return _failure(transaction_id, actual_hash, snapshots, index, "unsupported_operation", _grammar_message(exc), evidence)
         try:
             working, change = apply_operation(working, operation)
         except UnknownTargetError as exc:
@@ -359,15 +382,20 @@ def plan_owner_byte_edits(
     for index, raw in enumerate(operations):
         try:
             operation = parse_operation(dict(raw))
-        except ValidationError:
+        except ValidationError as exc:
             evidence = json.dumps(raw, ensure_ascii=False, sort_keys=True)
             return _failure(
                 transaction_id, before_hash, snapshots, index, "unsupported_operation",
-                "Operation is outside the closed edit grammar.", evidence,
+                _grammar_message(exc), evidence,
             )
-        if isinstance(operation, SetPipeLength):
+        if isinstance(operation, (SetPipeLength, SetPipeElevation, SetPipeGeometry, SetPipeRoughness)):
             try:
-                applied = apply_owner_pipe_length(text, operation)
+                if isinstance(operation, SetPipeLength):
+                    applied = apply_owner_pipe_length(text, operation)
+                elif isinstance(operation, SetPipeElevation):
+                    applied = apply_owner_pipe_elevation(text, operation)
+                else:
+                    applied = apply_owner_pipe_value(text, operation)
             except OwnerEditError as exc:
                 return _failure(
                     transaction_id, before_hash, snapshots, index, exc.code, str(exc),

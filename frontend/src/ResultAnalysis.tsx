@@ -23,7 +23,10 @@ type ResultAnalysisProps = {
   readonly figureExportError: string;
   readonly csvExportError: string;
   readonly exportPlot: () => void;
-  readonly exportCsv: () => void;
+  /** workbook asks for an Excel .xlsx instead of the CSV download. */
+  readonly exportCsv: (workbook?: boolean) => void;
+  /** The last export asked for an Excel workbook, so a retry asks again. */
+  readonly csvWorkbook?: boolean;
   /** Start the CSV with a UTF-8 BOM so Excel reads Korean and unit text right. */
   readonly csvExcelBom?: boolean;
   readonly setCsvExcelBom?: (on: boolean) => void;
@@ -54,6 +57,7 @@ export default function ResultAnalysis({
   csvExportError,
   exportPlot,
   exportCsv,
+  csvWorkbook = false,
   csvExcelBom = false,
   setCsvExcelBom,
 }: ResultAnalysisProps) {
@@ -79,12 +83,23 @@ export default function ResultAnalysis({
           <Button
             variant="secondary"
             className="result-export"
-            onClick={exportCsv}
+            onClick={() => exportCsv()}
             disabled={loading}
-            busy={csvExportLoading}
+            busy={csvExportLoading && !csvWorkbook}
             busyLabel={t('analysis.creatingCsv') ?? 'Creating CSV…'}
           >
             {t('analysis.exportCsv')}
+          </Button>
+          <Button
+            variant="secondary"
+            className="result-export"
+            onClick={() => exportCsv(true)}
+            disabled={loading}
+            busy={csvExportLoading && csvWorkbook}
+            busyLabel={t('analysis.creatingWorkbook') ?? 'Creating Excel file…'}
+            title={t('analysis.workbookTitle')}
+          >
+            {t('analysis.exportWorkbook')}
           </Button>
           {setCsvExcelBom && (
             <label className="result-csv-excel" title={t('analysis.csvExcelBomHint')}>
@@ -108,7 +123,7 @@ export default function ResultAnalysis({
         </>
       )}
       {figureExportError && <OperationStatus tone="error" title={t('analysis.figureFailed') ?? 'Figure export failed'} detail={figureExportError} action={<Button variant="secondary" onClick={exportPlot} busy={figureExportLoading} busyLabel={t('analysis.creatingFigure') ?? 'Creating figure…'}>{t('analysis.retryFigure') ?? 'Retry figure'}</Button>} />}
-      {csvExportError && <OperationStatus tone="error" title={t('analysis.csvFailed') ?? 'CSV export failed'} detail={csvExportError} action={<Button variant="secondary" onClick={exportCsv} busy={csvExportLoading} busyLabel={t('analysis.creatingCsv') ?? 'Creating CSV…'}>{t('analysis.retryCsv') ?? 'Retry CSV'}</Button>} />}
+      {csvExportError && <OperationStatus tone="error" title={t('analysis.csvFailed') ?? 'CSV export failed'} detail={csvExportError} action={<Button variant="secondary" onClick={() => exportCsv(csvWorkbook)} busy={csvExportLoading} busyLabel={t('analysis.creatingCsv') ?? 'Creating CSV…'}>{t('analysis.retryCsv') ?? 'Retry CSV'}</Button>} />}
       <div className="result-export-receipts" aria-live="polite" aria-atomic="false">
         {publication && (
           <Receipt
@@ -124,9 +139,9 @@ export default function ResultAnalysis({
         )}
         {csvExport && (
           <Receipt
-            title={t('analysis.csvReady') ?? 'CSV export ready'}
+            title={csvExport.workbook ? t('analysis.workbookReady') : (t('analysis.csvReady') ?? 'CSV export ready')}
             meta={`${csvExport.variable} · ${csvExport.position}${csvExport.unit ? ` · ${formatUnit(csvExport.unit)}` : ''} · ${t('analysis.rows', { count: csvExport.row_count }) ?? `${csvExport.row_count} rows`}`}
-            actions={<NativeSaveAsAction artifact={csvExport.download_path} label={t('analysis.saveCsv') ?? 'Save CSV as…'} />}
+            actions={<NativeSaveAsAction artifact={csvExport.download_path} label={csvExport.workbook ? t('analysis.saveWorkbook') : (t('analysis.saveCsv') ?? 'Save CSV as…')} />}
           />
         )}
       </div>

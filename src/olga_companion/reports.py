@@ -11,9 +11,10 @@ from typing import Any
 from .config import exports_root, toolkit_dir
 from .result_export_paths import create_export_dir
 from .sidecar_save_as_fsync import fsync_directory
+from .xlsx_export import write_xlsx
 from .fluids import require_fluid_path
 from .genkey_static import OlgaInputError, file_sha256, require_genkey_path, run_tool
-from .results import NAME_TOKEN
+from .results import NAME_TOKEN, read_profile
 
 REPORT_SCRIPTS = {
     "report_generator": "report_generator.py",
@@ -373,17 +374,43 @@ def compare_cases(
     variables: list[str] | None = None,
     branch: str | None = None,
     timestep: float | None = None,
+    workbook: bool = False,
+) -> dict[str, Any]:
+    """Compare 2+ results of one kind; workbook also saves the comparison table as an .xlsx export."""
+    result = _compare(files, labels, variables, branch, timestep)
+    book = _comparison_workbook(result["comparison"]) if workbook and result["ok"] and result["comparison"] else None
+    return {**result, "xlsx": str(book) if book else None}
+
+
+def _comparison_workbook(rows: list[dict[str, Any]]) -> Path:
+    header = list(dict.fromkeys(key for row in rows for key in row))
+    table = [header] + [[_cell_value(row.get(key)) for key in header] for row in rows]
+    return write_xlsx(create_export_dir(exports_root) / "comparison.xlsx", [("Comparison", table)])
+
+
+def _cell_value(value: Any) -> Any:
+    return value if value is None or isinstance(value, (str, int, float, bool)) else json.dumps(value)
+
+
+def _compare(
+    files: list[str],
+    labels: list[str] | None,
+    variables: list[str] | None,
+    branch: str | None,
+    timestep: float | None,
 ) -> dict[str, Any]:
     if len(files) < 2:
         raise OlgaInputError("Comparison requires at least two result files.")
-    # The comparator's .ppl mode ignores --json entirely, so only .tpl inputs
-    # can produce a machine-readable package.
-    paths = [require_fluid_path(value, {".tpl"}) for value in files]
+    paths = [require_fluid_path(value, {".tpl", ".ppl"}) for value in files]
+    if len({path.suffix.lower() for path in paths}) != 1:
+        raise OlgaInputError("All result files must be the same kind: all .tpl or all .ppl.")
+    if labels and len(labels) != len(paths):
+        raise OlgaInputError("labels must match the number of files.")
+    if paths[0].suffix.lower() == ".ppl":
+        return _compare_profiles(paths, labels, variables, branch, timestep)
     hashes = [file_sha256(path) for path in paths]
     args = [str(path) for path in paths]
     if labels:
-        if len(labels) != len(paths):
-            raise OlgaInputError("labels must match the number of files.")
         args.extend(["--labels", ",".join(_token(label, "label") for label in labels)])
     if variables:
         args.extend(["--vars", ",".join(_token(name, "variable") for name in variables)])
@@ -405,6 +432,60 @@ def compare_cases(
         "ok": ok,
         "comparison": comparison or [],
         "command": command.to_dict(),
+        "sources": [
+            _source_evidence(f"case_{index}", path, before)
+            for index, (path, before) in enumerate(zip(paths, hashes))
+        ],
+    }
+
+
+def _tidy(value: float) -> float:
+    """Ten significant digits, so 0.39 does not read as 0.38999999999999996."""
+    return float(f"{value:.10g}")
+
+
+def _compare_profiles(
+    paths: list[Path],
+    labels: list[str] | None,
+    variables: list[str] | None,
+    branch: str | None,
+    timestep: float | None,
+) -> dict[str, Any]:
+    """Compare .ppl profiles natively: the comparator's .ppl mode writes only figures, never JSON.
+
+    Each row summarises one variable along the branch at one time; `max_abs_diff` is the largest
+    gap to the first file at the same positions, or None when the files use different positions.
+    """
+    if not branch:
+        raise OlgaInputError("Comparing .ppl profiles requires a branch.")
+    if not variables:
+        raise OlgaInputError("Comparing .ppl profiles requires variables, for example HOL.")
+    names = [_token(label, "label") for label in labels] if labels else [path.stem for path in paths]
+    hashes = [file_sha256(path) for path in paths]
+    rows: list[dict[str, Any]] = []
+    for variable in variables:
+        profiles = [read_profile(path, _token(variable, "variable"), branch, timestep) for path in paths]
+        reference = profiles[0]
+        for name, path, profile in zip(names, paths, profiles):
+            values = [float(value) for value in profile["values"]]
+            same_grid = profile["positions"] == reference["positions"]
+            rows.append({
+                "label": name,
+                "file": path.name,
+                "variable": variable,
+                "branch": profile["branch"],
+                "timestep": profile["timestep"],
+                "unit": profile["unit"],
+                "min": min(values),
+                "max": max(values),
+                "mean": _tidy(sum(values) / len(values)),
+                "final": values[-1],
+                "max_abs_diff": _tidy(max(abs(a - float(b)) for a, b in zip(values, reference["values"]))) if same_grid else None,
+            })
+    return {
+        "ok": True,
+        "kind": "ppl",
+        "comparison": rows,
         "sources": [
             _source_evidence(f"case_{index}", path, before)
             for index, (path, before) in enumerate(zip(paths, hashes))

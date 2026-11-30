@@ -56,6 +56,7 @@ export default function ResultsView({ root: wsRoot, activeCaseName, onOpenRun, p
     csvExportError,
     exportPlot,
     exportCsv,
+    csvWorkbook,
     csvExcelBom,
     setCsvExcelBom,
     clearExports,
@@ -217,7 +218,7 @@ export default function ResultsView({ root: wsRoot, activeCaseName, onOpenRun, p
       figureExportError={figureExportError} csvExportError={csvExportError} onOpenRun={onOpenRun}
       refreshResults={refreshResults} openFile={openFile} pickVar={pickVar}
       changeView={changeView} activateSeries={activateSeries}
-      exportPlot={exportPlot} exportCsv={exportCsv}
+      exportPlot={exportPlot} exportCsv={exportCsv} csvWorkbook={csvWorkbook}
       csvExcelBom={csvExcelBom} setCsvExcelBom={setCsvExcelBom}
       branches={branches} timesteps={timesteps} branch={branch} timestep={timestep}
       profile={profile} profileLoading={profileLoading}

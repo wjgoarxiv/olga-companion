@@ -187,7 +187,11 @@ def variable_profile(
     point"; a profile answers "how is this distributed along the branch at a
     time". Read-only.
     """
-    path = resolve_result(path_value)
+    return read_profile(resolve_result(path_value), variable, branch, timestep)
+
+
+def read_profile(path: Path, variable: str, branch: str, timestep: float | None = None) -> dict[str, Any]:
+    """`variable_profile` for a .ppl path the caller has already resolved and checked."""
     if not NAME_TOKEN.fullmatch(variable) or variable.startswith("-"):
         raise CodedInputError("variable_invalid", f"Invalid variable name: {variable!r}")
     if (
@@ -247,6 +251,7 @@ def export_selected_series_csv(
     quantity_kind: str = "point",
     range_spec: dict[str, Any] | None = None,
     excel_bom: bool = False,
+    workbook: bool = False,
 ) -> dict[str, Any]:
     """Export exactly the position-selected series returned by ``variable_series``."""
     return _export_selected_series_csv(
@@ -262,6 +267,7 @@ def export_selected_series_csv(
         exports_root=exports_root,
         series_reader=variable_series,
         excel_bom=excel_bom,
+        workbook=workbook,
     )
 
 
@@ -271,6 +277,7 @@ def extract_csv(
     branch: str | None = None,
     timestep: float | None = None,
     excel_bom: bool = False,
+    workbook: bool = False,
 ) -> dict[str, Any]:
     return _extract_csv(
         path_value,
@@ -284,6 +291,7 @@ def extract_csv(
         run_tool=run_tool,
         result_scripts=RESULT_SCRIPTS,
         excel_bom=excel_bom,
+        workbook=workbook,
     )
 
 

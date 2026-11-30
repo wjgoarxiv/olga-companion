@@ -78,10 +78,10 @@ They read and write files in the folder this session started in.
 | `parametric_sweep` | no | Plan a multi-case parametric study (dry-run: generate the case matrix, no sims) and return sweep_id plus plan_id for later approval. |
 | `pipe_geometry` | no | Pipe-level geometry of a flowpath (op: list_pipes\|sections\|volume\|elevation_profile\|lowest_point). |
 | `pipe_table_import` | no | Import a pipe table into a draft. |
-| `report_compare` | no | Compare cases/results across variables. |
+| `report_compare` | no | Compare 2-8 results of one kind: .tpl trends, or .ppl profiles along a branch at one time (branch and variables required; timestep defaults to the last); workbook: true also saves the table as .xlsx. |
 | `report_figure` | no | Render a publication figure from a result. |
 | `report_markdown` | no | Generate an auditable Markdown report with a Sources footer. |
-| `results_csv` | no | Export selected variables of a result to CSV. |
+| `results_csv` | no | Export selected variables of a result to CSV; workbook: true hands back an Excel .xlsx instead. |
 | `results_inventory` | no | Discover bounded workspace results by opaque result identity, newest first. |
 | `results_load` | no | List variables + metadata of a .tpl/.ppl result. |
 | `results_plot` | no | Render a plot of selected result variables. |

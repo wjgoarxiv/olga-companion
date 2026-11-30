@@ -284,6 +284,7 @@ def api_results_extract_csv(request: ResultExtractRequest) -> dict[str, Any]:
                 request.variables[0],
                 request.position,
                 excel_bom=request.excel_bom,
+                workbook=request.workbook,
                 **sidecar._result_view_options(request),
             )
         )
@@ -299,6 +300,7 @@ def api_results_extract_csv(request: ResultExtractRequest) -> dict[str, Any]:
             request.branch,
             request.timestep,
             excel_bom=request.excel_bom,
+            workbook=request.workbook,
         )
     )
 

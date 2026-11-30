@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 from .genkey_static import CommandResult, OlgaInputError
 from .result_export_paths import ExportsRoot, create_export_dir, safe_export_token
 from .result_provenance import ensure_result_source_unchanged
+from .xlsx_export import Cell, write_xlsx
 
 HashFile = Callable[[Path], str]
 ResolveResult = Callable[[str], Path]
@@ -17,6 +19,21 @@ SeriesReader = Callable[..., dict[str, Any]]
 TokenValidator = Callable[[list[str], str], list[str]]
 
 _UTF8_BOM = b"\xef\xbb\xbf"
+
+
+def _cell(text: str) -> Cell:
+    try:
+        number = float(text)
+    except ValueError:
+        return text
+    return number if math.isfinite(number) else text
+
+
+def _workbook_beside(csv_path: Path, sheet: str) -> Path:
+    """The CSV's rows as a .xlsx sibling, numbers as numeric cells."""
+    with csv_path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = [[_cell(text) for text in row] for row in csv.reader(handle)]
+    return write_xlsx(csv_path.with_suffix(".xlsx"), [(sheet, rows)])
 
 
 def export_selected_series_csv(
@@ -33,8 +50,10 @@ def export_selected_series_csv(
     exports_root: ExportsRoot,
     series_reader: SeriesReader,
     excel_bom: bool = False,
+    workbook: bool = False,
 ) -> dict[str, Any]:
-    """Export exactly one validated position-selected series; excel_bom starts it with a UTF-8 BOM."""
+    """Export exactly one validated position-selected series; excel_bom starts it with a UTF-8 BOM
+    and workbook adds the same rows as an .xlsx sibling, which then becomes the download."""
     path = resolve_result(path_value)
     before = hash_file(path)
     view_requested = (
@@ -73,6 +92,8 @@ def export_selected_series_csv(
         writer = csv.writer(handle)
         writer.writerow([time_header, series_label])
         writer.writerows(zip(times, values, strict=True))
+    xlsx_path = _workbook_beside(csv_path, "Series") if workbook else None
+    download = xlsx_path or csv_path
 
     after = ensure_result_source_unchanged(path, before, hash_file, discard_root=out_dir)
     provenance = {
@@ -98,8 +119,9 @@ def export_selected_series_csv(
         "path": str(path),
         "ok": True,
         "csv": str(csv_path),
-        "download_path": str(csv_path),
-        "download_name": csv_path.name,
+        "xlsx": str(xlsx_path) if xlsx_path else None,
+        "download_path": str(download),
+        "download_name": download.name,
         "series_label": series_label,
         "variable": series.get("variable") or variable,
         "position": series.get("position"),
@@ -128,6 +150,7 @@ def extract_csv(
     run_tool: RunTool,
     result_scripts: dict[str, str],
     excel_bom: bool = False,
+    workbook: bool = False,
 ) -> dict[str, Any]:
     path = resolve_result(path_value)
     names = require_tokens(variables, "variable")
@@ -145,11 +168,13 @@ def extract_csv(
         data = csv_path.read_bytes()
         if not data.startswith(_UTF8_BOM):
             csv_path.write_bytes(_UTF8_BOM + data)
+    xlsx_path = _workbook_beside(csv_path, "Profile" if path.suffix.lower() == ".ppl" else "Trend") if ok and workbook else None
     after = ensure_result_source_unchanged(path, before, hash_file, discard_root=out_dir)
     return {
         "path": str(path),
         "ok": ok,
         "csv": str(csv_path) if ok else None,
+        "xlsx": str(xlsx_path) if xlsx_path else None,
         "excel_bom": excel_bom,
         "command": command.to_dict(),
         "source_sha256_before": before,

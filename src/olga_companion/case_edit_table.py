@@ -2,8 +2,8 @@
 
 Each row maps to one operation of the closed edit grammar, so a hand edit goes through the same
 reviewed transaction as an assistant edit. A case the app compiled (it carries the CaseSpec marker)
-offers every typed value; any other GENKEY offers its INTEGRATION ENDTIME and the length of each
-pipe, the edits the owner-byte path supports.
+offers every typed value; any other GENKEY offers its INTEGRATION ENDTIME and each pipe's
+roughness, diameter and length, the edits the owner-byte path supports.
 """
 
 from __future__ import annotations
@@ -21,6 +21,8 @@ from .case_spec_types import DEFAULT_DTSTART_S, DEFAULT_MINDT_S
 from .case_spec_recovery import UnsupportedSourceError, recover_case_spec
 from .case_spec import CaseSpec
 from .owner_pipe_length import owner_pipe_lengths
+from .owner_pipe_elevation import owner_pipe_elevations
+from .owner_pipe_values import owner_pipe_values
 
 
 def _row(row_id: str, target: str, field: str, value: float | None, unit: str, op: dict[str, Any], note: str | None = None) -> dict[str, Any]:
@@ -120,6 +122,8 @@ def _spec_rows(spec: CaseSpec) -> list[dict[str, Any]]:
                              "diameter_m", pipe.diameter_m, "m",
                              {"op": "set_pipe_geometry", "flowpath": path.label, "pipe": pipe.label}))
             rows.append(_length_row(path.label, pipe.label, pipe.length))
+            start, end = pipe.centerline_m or ((0.0, 0.0, 0.0), (0.0, float(pipe.elevation_m or 0.0), 0.0))
+            rows.append(_elevation_row(path.label, pipe.label, end[1] - start[1]))
     return rows
 
 
@@ -128,8 +132,29 @@ def _length_row(flowpath: str, pipe: str, length_m: float) -> dict[str, Any]:
                 {"op": "set_pipe_length", "flowpath": flowpath, "pipe": pipe})
 
 
+def _elevation_row(flowpath: str, pipe: str, rise_m: float) -> dict[str, Any]:
+    return _row(f"flowpaths.{flowpath}.pipes.{pipe}.elevation_m", f"{flowpath}/{pipe}", "elevation_m", rise_m, "m",
+                {"op": "set_pipe_elevation", "flowpath": flowpath, "pipe": pipe})
+
+
+_VALUE_OPS = {"diameter_m": "set_pipe_geometry", "roughness_m": "set_pipe_roughness"}
+
+
 def _owner_rows(text: str) -> list[dict[str, Any]]:
-    lengths = [_length_row(flowpath, pipe, length) for flowpath, pipe, length in owner_pipe_lengths(text)]
+    values = {
+        (flowpath, pipe, field): _row(f"flowpaths.{flowpath}.pipes.{pipe}.{field}", f"{flowpath}/{pipe}", field, value,
+                                      "m", {"op": _VALUE_OPS[field], "flowpath": flowpath, "pipe": pipe})
+        for flowpath, pipe, field, value in owner_pipe_values(text)
+    }
+    rises = {(flowpath, pipe): _elevation_row(flowpath, pipe, rise) for flowpath, pipe, rise in owner_pipe_elevations(text)}
+    lengths = []
+    for flowpath, pipe, length in owner_pipe_lengths(text):
+        lengths += [values.pop(key) for key in ((flowpath, pipe, "roughness_m"), (flowpath, pipe, "diameter_m")) if key in values]
+        lengths.append(_length_row(flowpath, pipe, length))
+        if (flowpath, pipe) in rises:
+            lengths.append(rises.pop((flowpath, pipe)))
+    lengths += values.values()
+    lengths += rises.values()
     matches = case_transactions._endtime_matches(text)
     if len(matches) != 1:
         return lengths

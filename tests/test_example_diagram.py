@@ -24,9 +24,12 @@ def test_a_spec_gives_nodes_profile_and_valves() -> None:
     assert model["scheduled_valves"] is True and model["thermal"] is False
 
 
-def test_a_v2_centerline_becomes_length_and_rise() -> None:
-    spec = _spec(flowpaths=[{"label": "P", "from": "IN", "to": "OUT", "pipes": [{"label": "A", "centerline_m": [[0, 0, 0], [30, 0, 40]]}]}])
+def test_a_v2_centerline_becomes_length_and_rise_with_y_up() -> None:
+    # In centerline_m [x, y, z], y is elevation (OLGA vertical axis); z is horizontal.
+    spec = _spec(flowpaths=[{"label": "P", "from": "IN", "to": "OUT", "pipes": [{"label": "A", "centerline_m": [[0, 0, 0], [30, 40, 0]]}]}])
     assert d.diagram_from_spec(spec)["edges"][0]["segments"][0] == {"id": "A", "length_m": 50.0, "rise_m": 40.0}
+    flat = _spec(flowpaths=[{"label": "P", "from": "IN", "to": "OUT", "pipes": [{"label": "A", "centerline_m": [[0, 0, 0], [30, 0, 40]]}]}])
+    assert d.diagram_from_spec(flat)["edges"][0]["segments"][0] == {"id": "A", "length_m": 50.0, "rise_m": 0.0}
 
 
 def test_difficulty_rule() -> None:

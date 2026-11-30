@@ -20,6 +20,15 @@ from .tool_validation import MAX_RESULT_BYTES, PathBindings, ToolError
 _DIFF_LINE = 160
 
 
+def _diff_head(lines: tuple[str, ...] | list[str], limit: int = 16) -> tuple[list[str], bool]:
+    """At most `limit` diff lines; unchanged context goes first, so every change that fits is
+    shown. True when a changed line had to be left out."""
+    if len(lines) <= limit:
+        return list(lines), False
+    changed = [line for line in lines if not line.startswith(" ")]
+    return changed[:limit], len(changed) > limit
+
+
 def _shown_diff(lines: tuple[str, ...] | list[str]) -> list[str]:
     """Each diff line up to 160 characters; a long changed line is shown around its first change.
 
@@ -87,6 +96,7 @@ def _success(
     generation: int,
     source_kind: str,
 ) -> dict[str, Any]:
+    head, head_cut = _diff_head(result.text_diff)
     payload = {
         **_base(result, generation=generation, source_kind=source_kind),
         "transaction_hash": result.transaction_hash,
@@ -100,9 +110,8 @@ def _success(
             }
             for item in result.semantic_diff
         ],
-        "text_diff": _shown_diff(result.text_diff[:16]),
-        "diff_truncated": len(result.text_diff) > 16
-        or any(len(line) > 160 for line in result.text_diff[:16]),
+        "text_diff": _shown_diff(head),
+        "diff_truncated": head_cut or any(len(line) > 160 for line in head),
         "backup": asdict(result.backup),
         "validation": {
             "clean": result.validation.clean,

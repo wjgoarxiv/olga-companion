@@ -26,6 +26,7 @@ export function useResultExports(args: {
   const [figureExportError, setFigureExportError] = useState('');
   const [csvExportError, setCsvExportError] = useState('');
   const [csvExcelBom, setCsvExcelBom] = useState(false);
+  const [csvWorkbook, setCsvWorkbook] = useState(false);
   const figureExportRequestRef = useRef(createRequestEpoch());
   const csvExportRequestRef = useRef(createRequestEpoch());
 
@@ -65,28 +66,32 @@ export function useResultExports(args: {
     }
   }
 
-  async function exportCsv(): Promise<void> {
+  /** workbook asks for an Excel .xlsx beside the CSV and offers it as the download. */
+  async function exportCsv(workbook = false): Promise<void> {
     if (!selected) return;
     const requestId = csvExportRequestRef.current.begin();
+    setCsvWorkbook(workbook);
     setCsvExportError(''); setCsvExportLoading(true);
     try {
       if (selected.suffix === '.ppl') {
         if (!profile || !branch) throw new Error(t('analysis.csvFailed') ?? 'CSV export failed');
-        const exported = await session.exportProfileCsv(selected.id, profile.variable, branch, timestep ?? undefined, csvExcelBom);
-        if (!exported.ok || !exported.csv) throw new Error(t('analysis.csvFailed') ?? 'CSV export failed');
+        const exported = await session.exportProfileCsv(selected.id, profile.variable, branch, timestep ?? undefined, csvExcelBom, workbook);
+        const download = workbook ? exported.xlsx : exported.csv;
+        if (!exported.ok || !download) throw new Error(t('analysis.csvFailed') ?? 'CSV export failed');
         if (csvExportRequestRef.current.isCurrent(requestId)) {
           setCsvExport({
             variable: profile.variable,
             position: profile.branch,
             unit: profile.unit,
-            download_path: exported.csv,
+            download_path: download,
             row_count: profile.values.length,
+            workbook,
           });
         }
       } else {
         if (!overlay.activeVariable || !overlay.viewSpec) return;
-        const exported = await session.exportSelectedCsv(overlay.activeFileId ?? selected.id, overlay.activeVariable.variable, overlay.activeVariable.position, overlay.viewSpec, csvExcelBom);
-        if (csvExportRequestRef.current.isCurrent(requestId)) setCsvExport(exported);
+        const exported = await session.exportSelectedCsv(overlay.activeFileId ?? selected.id, overlay.activeVariable.variable, overlay.activeVariable.position, overlay.viewSpec, csvExcelBom, workbook);
+        if (csvExportRequestRef.current.isCurrent(requestId)) setCsvExport({ ...exported, workbook });
       }
     } catch (e) {
       if (csvExportRequestRef.current.isCurrent(requestId)) setCsvExportError(e instanceof Error ? e.message : String(e));
@@ -104,6 +109,7 @@ export function useResultExports(args: {
     csvExportError,
     exportPlot,
     exportCsv,
+    csvWorkbook,
     csvExcelBom,
     setCsvExcelBom,
     clearExports,

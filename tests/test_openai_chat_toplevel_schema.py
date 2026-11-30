@@ -63,8 +63,10 @@ def test_case_edit_plan_description_narrows_the_closed_branch_to_fallback() -> N
     assert "When operations is given" not in function["description"]
     assert function["description"] == (
         "Plan reviewed, hash-bound CaseSpec edits. A hand-written GENKEY (no CaseSpec provenance) "
-        "takes set_integration and set_pipe_length; set_pipe_length scales the pipe's LSEGMENT and "
-        "moves later pipes' end points with it. "
+        "takes set_integration, set_pipe_length, set_pipe_elevation, and a pipe's diameter "
+        "(set_pipe_geometry) or roughness when its PIPE statement writes it; set_pipe_length scales the "
+        "pipe's LSEGMENT, set_pipe_elevation sets the pipe's rise (end minus start height, y up) at the "
+        "same length, and both move later pipes' end points with it. "
         f"{DESTINATION_RULE} "
         "When source is given, source, source_hash and operations are also required. "
         "When spec is given, spec, spec_hash and operations are also required. "

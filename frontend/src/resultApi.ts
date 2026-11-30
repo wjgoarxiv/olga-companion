@@ -165,12 +165,13 @@ export async function exportSelectedCsv(
   position: string,
   view?: SeriesViewSpec,
   excelBom = false,
+  workbook = false,
 ): Promise<CsvExport> {
   return (await jsonOrThrow(
     await apiFetch('/api/results/extract-csv', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, variables: [variable], position, ...(view ? view : {}), ...(excelBom ? { excel_bom: true } : {}) }),
+      body: JSON.stringify({ path, variables: [variable], position, ...(view ? view : {}), ...(excelBom ? { excel_bom: true } : {}), ...(workbook ? { workbook: true } : {}) }),
     }),
   )) as CsvExport;
 }
@@ -184,7 +185,8 @@ export async function exportProfileCsv(
   branch: string,
   timestep?: number,
   excelBom = false,
-): Promise<{ readonly ok: boolean; readonly csv: string | null }> {
+  workbook = false,
+): Promise<{ readonly ok: boolean; readonly csv: string | null; readonly xlsx?: string | null }> {
   return (await jsonOrThrow(
     await apiFetch('/api/results/extract-csv', {
       method: 'POST',
@@ -195,9 +197,10 @@ export async function exportProfileCsv(
         branch,
         ...(timestep === undefined || timestep === null ? {} : { timestep }),
         ...(excelBom ? { excel_bom: true } : {}),
+        ...(workbook ? { workbook: true } : {}),
       }),
     }),
-  )) as { readonly ok: boolean; readonly csv: string | null };
+  )) as { readonly ok: boolean; readonly csv: string | null; readonly xlsx?: string | null };
 }
 
 export async function exportProfilePlot(
