@@ -84,7 +84,7 @@ OLGA Companion은 OLGA를 쓰는 엔지니어와 OLGA를 배우는 사람을 위
 | **2. 조건 수정** | 작업 공간 화면에서 **값 고치기**를 눌러 숫자를 직접 바꾸거나, 채팅으로 평소 쓰는 단위로 요청합니다. 어느 쪽이든 바뀐 부분을 확인하고 저장을 승인합니다. | 검토를 거친 새 사본이 생깁니다. 원래 `.genkey`는 그 자리에서 바뀌지 않습니다. |
 | **3. 실행 전 확인** | 제목 표시줄의 **검증**을 누릅니다. 실행 전에 사례를 점검합니다. | 문제 패널에 이 사례의 오류와 경고가 나옵니다. |
 | **4. 승인·실행** | 실행 화면에서 실제로 실행될 명령을 미리 보고, **승인하고 실행**을 직접 누릅니다. | 진행 상황, 제한 시간, 중지 버튼이 보입니다. |
-| **5. 결과 분석** | **결과**를 엽니다. | 실행에서 나온 `.tpl`, `.ppl` 파일의 시간 추이와 배관 길이 방향 분포를 그래프와 CSV로 볼 수 있습니다. |
+| **5. 결과 분석** | **결과**를 엽니다. | 실행에서 나온 `.tpl`, `.ppl` 파일의 시간 추이와 배관 길이 방향 분포를 그래프로 보고 CSV나 엑셀 파일로 내보낼 수 있습니다. |
 
 실제 대화를 줄여서 옮겼습니다. 숫자는 앱과 OLGA가 낸 값 그대로입니다.
 
@@ -138,7 +138,7 @@ OLGA Companion은 OLGA를 쓰는 엔지니어와 OLGA를 배우는 사람을 위
 <td valign="top">
 
 **확인할 수 있는 결과**<br />
-`.tpl`의 시간 추이, `.ppl`의 배관 길이 방향 분포, 그래프, 원본 파일이 표시된 CSV 내보내기를 제공합니다. 어시스턴트는 실행 파일에서 읽은 값을 근거로 답합니다.
+`.tpl`의 시간 추이, `.ppl`의 배관 길이 방향 분포, 그래프, 원본 파일이 표시된 CSV·엑셀(`.xlsx`) 내보내기를 제공합니다. 어시스턴트에게 실행 결과 2~8개를 나란히 비교해 달라고 할 수 있고, 시간 추이와 분포 모두 됩니다. 비교표는 엑셀 파일로도 저장됩니다. 어시스턴트는 실행 파일에서 읽은 값을 근거로 답합니다.
 
 </td>
 </tr>
@@ -182,7 +182,7 @@ OLGA가 도는 동안 단계 막대 아래 표시줄에 진행률, 계산된 시
 <td colspan="2" valign="top">
 
 **값을 직접 고치기**<br />
-열린 사례에서 **값 고치기**를 누르면 어시스턴트 없이 종료 시간, 경계 압력과 온도, 질량 유량, 밸브 열림, 관 거칠기를 bar, °C, kg/s, %, mm 단위로 바꿀 수 있습니다. 어시스턴트가 고칠 때와 같은 검사를 거칩니다. 바꾼 사례를 컴파일하고 검증한 뒤 바뀌는 내용을 보여 주고, **승인하고 저장**을 눌러야 저장합니다. 결과는 원본 옆의 새 파일이고, 원본은 바뀌지 않습니다. 이 앱이 만들지 않은 사례는 표에서 끝 시간만 바꿀 수 있으니, 다른 값은 어시스턴트에게 요청하세요.
+열린 사례에서 **값 고치기**를 누르면 어시스턴트 없이 bar, °C, kg/s, %, mm, m 단위로 값을 바꿀 수 있습니다. 종료 시간, 시간 간격과 출력 간격, 경계 압력과 온도, 질량 유량, 밸브 열림, 제어기 설정, 주변 온도와 열전달, 관벽 물성, 그리고 관마다 거칠기·안지름·길이·높이 변화를 바꿀 수 있습니다. 관 길이를 바꾸면 뒤쪽 관과 출구도 함께 옮겨져 배관 모양이 유지됩니다. 어시스턴트가 고칠 때와 같은 검사를 거칩니다. 바꾼 사례를 컴파일하고 검증한 뒤 바뀌는 내용을 보여 주고, **승인하고 저장**을 눌러야 저장합니다. 결과는 원본 옆의 새 파일이고, 원본은 바뀌지 않습니다. 이 앱이 만들지 않은 사례는 표에서 종료 시간과 관마다 거칠기·지름·길이·높이 변화를 바꿀 수 있고, 다른 값은 어시스턴트에게 요청하세요.
 
 </td>
 </tr>
@@ -277,6 +277,154 @@ Claude Code 세션 안에서는 `/plugin marketplace add wjgoarxiv/olga-companio
 - **쓰기는 언제나 새 파일입니다.** 기존 사례, 표, 결과는 덮어쓰지 않습니다. 실행은 사본을 새 폴더에서 돌립니다.
 - **운영체제별로 되는 일.** 사례와 표를 읽고, 검사하고, 초안을 만드는 일은 Windows, macOS, Linux에서 됩니다. `.mfl`에서 PVT 표(`.tab`)를 만들고, OLGA를 실행하고, Multiflash를 여는 일은 두 프로그램이 설치된 Windows에서만 됩니다.
 - **앱과 같은 엔진입니다.** 플러그인 버전은 항상 같은 앱 릴리스와 맞춰 나가므로, 한쪽에서 만든 사례가 다른 쪽에서도 똑같이 열립니다.
+
+## 다른 AI 도구에서 쓰기 (Codex, Gemini CLI, OpenCode, Cursor, VS Code, Claude Desktop)
+
+도구들은 표준 [MCP](https://modelcontextprotocol.io) 서버로 되어 있어서, MCP를 지원하는 AI 도구라면 어디서든 쓸 수 있습니다. 연결 방법은 두 가지입니다.
+
+| | 앱을 켜 두고 쓰기 | 앱 없이 쓰기 |
+|---|---|---|
+| 방법 | **설정 → AI 도구 연결** ([AI 도구 연결](#ai-도구-연결)) | 쓰는 도구의 MCP 설정에 항목 하나 추가 (아래) |
+| 되는 도구 | Claude Code, Codex, Gemini CLI | MCP를 지원하는 모든 도구 |
+| 쓰기·실행·중지 전에 묻는 쪽 | **앱**이 승인 카드로 묻습니다. 도구 설정과 상관없습니다 | **쓰는 AI 도구**가 묻습니다. 그 도구 설정에 따라 달라집니다 |
+
+잘 모르겠다면 앱을 켜 두고 쓰는 쪽을 고르세요. 쓰기, 실행, 중지를 앱이 직접 하나하나 확인합니다.
+
+### 1단계. uv 설치
+
+서버는 [uv](https://docs.astral.sh/uv/getting-started/installation/)에 들어 있는 `uvx`로 받아서 실행합니다. Windows에서는 PowerShell에서 한 번만 실행하세요.
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### 2단계. 쓰는 도구에 서버 추가
+
+모든 항목이 같은 명령을 실행합니다. 주소 끝의 `@v…` 부분이 설치할 릴리스 번호입니다. 업데이트하려면 더 새 릴리스 번호로 바꾸세요. 처음 시작할 때는 릴리스를 내려받느라 1분쯤 걸릴 수 있습니다.
+
+<details>
+<summary><b>Codex CLI</b> — <code>~/.codex/config.toml</code></summary>
+
+```toml
+[mcp_servers.olga-companion]
+command = "uvx"
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+```
+
+사례가 있는 폴더에서 `codex`를 시작하세요. `codex mcp list`에 항목이 보이면 됩니다.
+</details>
+
+<details>
+<summary><b>Gemini CLI</b> — <code>~/.gemini/settings.json</code> (또는 사례 폴더의 <code>.gemini/settings.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+    }
+  }
+}
+```
+
+사례 폴더에서 `gemini`를 시작하세요. `gemini mcp list`에 **Connected**가 나오면 됩니다. `"trust": true`는 넣지 마세요. 그래야 Gemini CLI가 도구를 쓸 때마다 묻습니다.
+</details>
+
+<details>
+<summary><b>OpenCode</b> — 사례 폴더의 <code>opencode.json</code></summary>
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "olga-companion": {
+      "type": "local",
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+`opencode mcp list`에 **connected**가 나오면 됩니다.
+</details>
+
+<details>
+<summary><b>Claude Desktop</b> — 설정 → 개발자 → 구성 편집</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
+    }
+  }
+}
+```
+
+Claude Desktop에는 작업 폴더가 따로 없어서 `OLGA_WORKSPACE_DIR`로 사례 폴더를 지정합니다. 저장한 뒤 Claude Desktop을 다시 시작하세요.
+</details>
+
+<details>
+<summary><b>Cursor</b> — <code>~/.cursor/mcp.json</code> (또는 프로젝트의 <code>.cursor/mcp.json</code>)</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>VS Code (Copilot 에이전트 모드)</b> — 사례 폴더의 <code>.vscode/mcp.json</code></summary>
+
+```json
+{
+  "servers": {
+    "olga-companion": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
+    }
+  }
+}
+```
+</details>
+
+### 3단계. AI에게 사용 안내 건네기
+
+Claude Code 플러그인에는 언제 어떤 도구를 쓰는지 알려 주는 짧은 안내([`plugin/skills/olga-companion/SKILL.md`](plugin/skills/olga-companion/SKILL.md))가 같이 들어 있습니다. 다른 도구는 이 안내를 스스로 읽지 않습니다. 안내 없이도 도구는 동작하지만, 있으면 AI가 알맞은 도구를 더 빨리 고릅니다. 파일 내용을 복사해서 사례 폴더에 있는 그 도구의 지시 파일에 붙여 넣으세요.
+
+| 도구 | 붙여 넣을 곳 |
+|---|---|
+| Codex CLI, OpenCode, Cursor | `AGENTS.md` |
+| Gemini CLI | `GEMINI.md` |
+| VS Code (Copilot) | `.github/copilot-instructions.md` |
+| Claude Desktop | 프로젝트 지침, 또는 대화 첫 메시지 |
+
+### 4단계. 써 보기
+
+먼저 읽기만 하는 요청을 해 보세요. 예를 들면 *"이 폴더의 .genkey 사례를 검토해 줘."* 그다음 수정을 요청해서, 저장하기 전에 도구가 묻는지 확인하세요.
+
+### 쓰기·실행·중지 전에 누가 묻나
+
+읽기는 허락이 필요 없습니다. 파일을 쓰거나 OLGA 실행을 시작하거나 멈추는 도구에는 그런 도구라는 표시가 붙어 있고, 먼저 물을지는 **쓰는 AI 도구**가 정합니다. 서버가 따로 확인 창을 띄우지는 않습니다.
+
+- Claude Code와 Claude Desktop은 기본으로 묻습니다. 다른 도구도 대부분 묻지만, 묻지 않고 바로 실행하는 설정(자동 실행, `trust: true`, "yolo" 모드 같은 것)도 있습니다. 이 서버에는 그런 설정을 꺼 두세요.
+- 묻지 않더라도 쓰기는 언제나 새 파일로 저장되므로 원래 사례, 표, 결과는 덮어쓰지 않습니다. 다만 실행은 확인 없이 시작될 수 있습니다.
+- 도구 설정과 상관없이 쓰기, 실행, 중지를 앱이 하나하나 확인하게 하려면 앱을 켜 두고 **설정 → AI 도구 연결**을 쓰세요.
+
+사례와 표를 읽고, 검사하고, 초안을 만드는 일은 Windows, macOS, Linux에서 됩니다. `.mfl`에서 `.tab`을 만들고, OLGA를 실행하고, Multiflash를 여는 일은 두 프로그램이 설치된 Windows에서만 됩니다.
 
 <a id="genuine-download"></a>
 

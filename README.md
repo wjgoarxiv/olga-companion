@@ -78,7 +78,7 @@ The step bar at the top of the app always shows where you are and what comes nex
 | **2. Edit** | Press **Edit values** in the Workspace view and type new numbers, or ask in chat in your own units. Either way you review the change and approve the save. | A new reviewed copy. Your original `.genkey` is never changed in place. |
 | **3. Check** | Press **Validate** in the title bar. The case is checked before any run. | The problems panel lists errors and warnings for this case. |
 | **4. Approve & run** | Open the run screen, preview the exact command, then press **Approve and run** yourself. | Live progress, a time limit and a stop button. |
-| **5. Results** | Open **Results**. | Trends and profiles from the run's `.tpl` and `.ppl` files, with plots and CSV export. |
+| **5. Results** | Open **Results**. | Trends and profiles from the run's `.tpl` and `.ppl` files, with plots, CSV and Excel export. |
 
 A real session, shortened. The numbers are what the app and OLGA produced.
 
@@ -131,7 +131,7 @@ Runs use your local OLGA in a managed sandbox, with live progress, a time limit 
 <td valign="top">
 
 **Results you can check**<br />
-Trends from `.tpl` and profiles along the pipe from `.ppl`, plots, and CSV exports tied to the file they came from. The assistant answers from the values it read out of the run's files.
+Trends from `.tpl` and profiles along the pipe from `.ppl`, plots, and CSV or Excel (`.xlsx`) exports tied to the file they came from. Ask the assistant to compare two to eight runs side by side, trends or profiles, and it can save the comparison as an Excel file. The assistant answers from the values it read out of the run's files.
 
 </td>
 </tr>
@@ -175,7 +175,7 @@ Eleven ready-made air–water cases, from one horizontal pipe to three wells joi
 <td colspan="2" valign="top">
 
 **Edit values by hand**<br />
-Press **Edit values** on an open case to change end time, boundary pressure and temperature, mass flow, valve opening or pipe roughness in bar, °C, kg/s, % and mm, without the assistant. The change gets the same checks as an assistant edit: it is compiled and validated, you see what changes, and nothing is saved until you press **Approve and save**. The result is a new file beside the original, and the original is never changed. For a case the app did not make, the table offers only the end time; ask the assistant for other changes.
+Press **Edit values** on an open case to change values without the assistant, in bar, °C, kg/s, %, mm and m: end time, time steps and output intervals, boundary pressure and temperature, mass flow, valve opening, controller settings, ambient temperature and heat transfer, wall properties, and each pipe's roughness, inner diameter, length and rise. A longer or shorter pipe keeps its line in shape: the pipes after it and the outlet move with it. The change gets the same checks as an assistant edit: it is compiled and validated, you see what changes, and nothing is saved until you press **Approve and save**. The result is a new file beside the original, and the original is never changed. For a case the app did not make, the table offers the end time and each pipe's roughness, diameter, length and rise; ask the assistant for other changes.
 
 </td>
 </tr>
@@ -268,6 +268,154 @@ Inside a Claude Code session the same commands are `/plugin marketplace add wjgo
 - **A write always makes a new file.** An existing case, table or result is never overwritten; a run works on a copy in its own new folder.
 - **What works where.** Reading, checking and drafting cases and tables work on Windows, macOS and Linux. Making a PVT table (`.tab`) from an `.mfl`, running OLGA and opening Multiflash need Windows with OLGA and Multiflash installed.
 - **Same engine as the app.** The plugin's version always matches the app release it comes from, so a case made in one opens the same way in the other.
+
+## Use from other AI tools (Codex, Gemini CLI, OpenCode, Cursor, VS Code, Claude Desktop)
+
+The tools are a standard [MCP](https://modelcontextprotocol.io) server, so any AI tool that speaks MCP can use them. There are two ways to connect.
+
+| | With the app open | Without the app |
+|---|---|---|
+| How | **Settings → Connect AI tools** ([AI tools bridge](#ai-tools-bridge)) | Add one entry to your tool's MCP settings (below) |
+| Tools | Claude Code, Codex, Gemini CLI | Any MCP tool |
+| Who asks before a write, run or stop | **The app**, with its approval card, whatever the tool's settings | **Your AI tool**, so the answer depends on its settings |
+
+If you are not sure, use the app route: the app checks every write, run and stop itself.
+
+### Step 1. Install uv
+
+The server is fetched and started with `uvx`, part of [uv](https://docs.astral.sh/uv/getting-started/installation/). On Windows, run this once in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### Step 2. Add the server to your tool
+
+Every entry runs the same command. The `@v…` part at the end of the address is the release it installs; change it to a newer release tag to update. The first start downloads the release and can take a minute.
+
+<details>
+<summary><b>Codex CLI</b> — <code>~/.codex/config.toml</code></summary>
+
+```toml
+[mcp_servers.olga-companion]
+command = "uvx"
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+```
+
+Start `codex` in the folder that holds your cases. `codex mcp list` shows the entry.
+</details>
+
+<details>
+<summary><b>Gemini CLI</b> — <code>~/.gemini/settings.json</code> (or <code>.gemini/settings.json</code> in your case folder)</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+    }
+  }
+}
+```
+
+Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. Leave out `"trust": true`, so Gemini CLI keeps asking before each tool.
+</details>
+
+<details>
+<summary><b>OpenCode</b> — <code>opencode.json</code> in your case folder</summary>
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "olga-companion": {
+      "type": "local",
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+`opencode mcp list` should say **connected**.
+</details>
+
+<details>
+<summary><b>Claude Desktop</b> — Settings → Developer → Edit Config</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
+    }
+  }
+}
+```
+
+Claude Desktop has no working folder, so `OLGA_WORKSPACE_DIR` names the folder with your cases. Restart Claude Desktop afterwards.
+</details>
+
+<details>
+<summary><b>Cursor</b> — <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project)</summary>
+
+```json
+{
+  "mcpServers": {
+    "olga-companion": {
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>VS Code (Copilot agent mode)</b> — <code>.vscode/mcp.json</code> in your case folder</summary>
+
+```json
+{
+  "servers": {
+    "olga-companion": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
+    }
+  }
+}
+```
+</details>
+
+### Step 3. Give the AI the how-to guide
+
+In Claude Code the plugin brings a short guide on which tool to use when ([`plugin/skills/olga-companion/SKILL.md`](plugin/skills/olga-companion/SKILL.md)). Other tools do not load it by themselves. The tools work without it, but the AI picks the right ones faster with it. Copy the file's text into your tool's instruction file in the case folder:
+
+| Tool | Put the guide in |
+|---|---|
+| Codex CLI, OpenCode, Cursor | `AGENTS.md` |
+| Gemini CLI | `GEMINI.md` |
+| VS Code (Copilot) | `.github/copilot-instructions.md` |
+| Claude Desktop | A project's instructions, or paste it at the start of the chat |
+
+### Step 4. Try it
+
+Ask something that only reads, for example *"Review the .genkey cases in this folder."* Then ask for an edit and check that your tool asks you before it saves.
+
+### Who asks before a write, run or stop
+
+Reading needs no permission. Tools that write a file, start an OLGA run or stop one are marked as such, and **your AI tool** decides whether to ask you first; the server itself does not show a prompt.
+
+- Claude Code and Claude Desktop ask by default. Most other tools ask too, but they also have a setting that runs every tool without asking (for example auto-run, `trust: true` or a "yolo" mode). Keep it off for this server.
+- Even without a prompt, a write always makes a new file, so your original case, table or result is never overwritten. A run, however, would start without your say.
+- If you want the app to check every write, run and stop whatever the tool's settings, use **Settings → Connect AI tools** with the app open.
+
+Reading, checking and drafting work on Windows, macOS and Linux. Making a `.tab` from an `.mfl`, running OLGA and opening Multiflash need Windows with both programs installed.
 
 ## How to tell a genuine download
 

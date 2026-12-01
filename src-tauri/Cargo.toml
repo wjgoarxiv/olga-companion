@@ -1,6 +1,6 @@
 [package]
 name = "olga-companion"
-version = "0.1.36"
+version = "0.1.37"
 description = "Native Windows shell for OLGA Companion"
 authors = ["Woojin Go"]
 edition = "2024"
