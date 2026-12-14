@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .catalog import _COPILOT_ALLOWED_IDS as _COPILOT_OWNER_ALLOWED_IDS
 from .protocol import fix_schema
 
 _DEFAULT_USER_PROMPT = (
@@ -27,17 +26,14 @@ COPILOT_EXTRA_HEADERS: dict[str, str] = {
     "Openai-Intent": "conversation-panel",
 }
 
-# Owner-approved fallbacks, intersected with the catalog allowlist at import.
+# Tried in order after the chosen model is rejected; one the account does not serve is
+# rejected too and the next is tried.
 _COPILOT_FALLBACK_PREFERENCE = (
     "claude-haiku-4.5",
     "gpt-5-mini",
     "gemini-3.1-pro-preview",
 )
-_COPILOT_CHAT_FALLBACK_MODELS = tuple(
-    model
-    for model in _COPILOT_FALLBACK_PREFERENCE
-    if model in _COPILOT_OWNER_ALLOWED_IDS
-)
+_COPILOT_CHAT_FALLBACK_MODELS = _COPILOT_FALLBACK_PREFERENCE
 
 
 def generation_config(

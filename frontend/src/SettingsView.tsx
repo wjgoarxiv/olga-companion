@@ -45,6 +45,14 @@ export function rememberSettingsSection(section: SettingsSection) {
   rememberedSection = section;
 }
 
+const sectionListeners = new Set<(section: SettingsSection) => void>();
+
+/** Opens a section from outside Settings (the status bar's Agent Link chip opens AI tools). */
+export function openSettingsSection(section: SettingsSection) {
+  rememberedSection = section;
+  for (const listener of sectionListeners) listener(section);
+}
+
 function accountHint(provider: ProviderInfo, connected: boolean): I18nKey | null {
   if (connected) return null;
   if (provider.login === 'apikey' || provider.provider === 'apikey') {
@@ -116,8 +124,12 @@ export default function SettingsView({
   const sectionButtons = useRef<Array<HTMLButtonElement | null>>([]);
   useEffect(() => setFreshProviders(null), [providers]);
   const refreshProviders = useCallback(() => {
-    fetchProviders().then(setFreshProviders).catch(() => undefined);
+    fetchProviders({ fresh: true }).then(setFreshProviders).catch(() => undefined);
   }, []);
+  // A connected provider's model list is read live from the provider when this section opens.
+  useEffect(() => {
+    if (section === 'provider') refreshProviders();
+  }, [section, refreshProviders]);
   const visibleProviders = freshProviders ?? providers;
 
   const selectSection = useCallback((next: SettingsSection, focus = false) => {
@@ -129,6 +141,10 @@ export default function SettingsView({
     }
   }, []);
   useEffect(() => subscribeOpenUpdates(() => selectSection('updates')), [selectSection]);
+  useEffect(() => {
+    sectionListeners.add(selectSection);
+    return () => { sectionListeners.delete(selectSection); };
+  }, [selectSection]);
 
   const onSectionsKeyDown = useCallback((event: React.KeyboardEvent) => {
     const current = SECTIONS.findIndex((entry) => entry.id === section);

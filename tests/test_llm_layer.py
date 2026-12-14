@@ -65,9 +65,9 @@ def test_resolver_headers_beat_settings_beat_default():
 
 def test_resolver_falls_back_to_settings_then_default():
     provider, _model, _variant = factory.resolve_llm_selection(
-        {}, {"active_llm_provider": "copilot"}
+        {}, {"active_llm_provider": "antigravity"}
     )
-    assert provider == "copilot"
+    assert provider == "antigravity"
     provider2, _m2, variant2 = factory.resolve_llm_selection({}, {})
     assert provider2 == "openai"
     assert variant2 in ("xhigh", "high", "medium", "low")
@@ -79,9 +79,13 @@ def test_resolver_unknown_provider_falls_back_known_empty_keeps_identity():
     )
     assert provider == "openai"  # unknown → default
     provider2, _m2, _v2 = factory.resolve_llm_selection(
+        {"x-llm-provider": "antigravity"}, {}
+    )
+    assert provider2 == "antigravity"  # known (catalog may be live/empty) keeps identity
+    provider3, _m3, _v3 = factory.resolve_llm_selection(
         {"x-llm-provider": "copilot"}, {}
     )
-    assert provider2 == "copilot"  # known (catalog may be live/empty) keeps identity
+    assert provider3 == "openai"  # dropped from the list 2026-12-08 → default
 
 
 # ---------------------------------------------------------------- token isolation

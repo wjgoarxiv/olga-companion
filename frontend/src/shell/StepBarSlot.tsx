@@ -79,7 +79,9 @@ export default function StepBarSlot(props: StepBarSlotProps) {
   const pvtRef = typeof evidence?.pvt_reference === 'string' ? evidence.pvt_reference : '';
   const pvtUnresolvable = pvtRef !== ''
     && !props.workspace.cases.some((entry) => entry.name === pvtRef || entry.rel === pvtRef || baseName(entry.rel) === baseName(pvtRef));
-  const showBanner = (current.id === 'create' || current.id === 'validate')
+  // The banner speaks about "this case", so it waits for an open case.
+  const showBanner = Boolean(props.workspace.active.name)
+    && (current.id === 'create' || current.id === 'validate')
     && (tabCases.length === 0 || pvtUnresolvable);
   // Degrade path: without the registered T5 entry the primary action hides
   // and the banner offers only the two non-create buttons — never a dead one.

@@ -22,7 +22,7 @@ from olga_companion.sidecar import app
 
 client = TestClient(app)
 
-PROVIDER_ORDER = ["openai", "copilot", "antigravity", "xai", "apikey", "claude_cli"]
+PROVIDER_ORDER = ["openai", "antigravity", "xai", "apikey", "claude_cli"]
 FAKE_CONN_ID = "a" * 32
 
 
@@ -42,10 +42,23 @@ def test_providers_lists_only_backends_in_order_with_login() -> None:
     assert by_name["xai"]["login"] == "xai_device"
     assert by_name["apikey"]["login"] == "apikey"
     assert by_name["claude_cli"]["login"] == "local_cli"
-    for name in ("openai", "copilot", "antigravity"):
+    for name in ("openai", "antigravity"):
         assert by_name[name]["login"] == "external"
     for item in body:
         assert set(item) >= {"provider", "known", "models", "has_catalog", "connected", "login"}
+
+
+def test_copilot_is_not_listed_and_a_saved_copilot_choice_falls_back(monkeypatch) -> None:
+    # Owner, 2026-12-08: drop GitHub Copilot from the providers. Even with a Copilot sign-in still
+    # on disk, a saved Copilot choice must land on a provider the panel lists.
+    monkeypatch.setattr(copilot_auth, "load_tokens", lambda: {"github_token": "x"})
+    monkeypatch.setattr(catalog, "available_models", lambda name, **_: [{"id": "m", "label": "m"}])
+    body = client.get("/api/providers").json()["providers"]
+    assert "copilot" not in {p["provider"] for p in body}
+    provider, _model, _variant = factory.resolve_llm_selection({}, {"active_llm_provider": "copilot"})
+    assert provider != "copilot"
+    provider, _model, _variant = factory.resolve_llm_selection({"x-llm-provider": "copilot"}, {})
+    assert provider != "copilot"
 
 
 def test_connected_true_when_loaders_report_login(monkeypatch) -> None:
@@ -98,9 +111,9 @@ def test_default_pick_is_apikey_when_only_apikey_connected(monkeypatch) -> None:
 def test_saved_selection_is_kept_even_when_disconnected(monkeypatch) -> None:
     _all_disconnected(monkeypatch)
     provider, model, _variant = factory.resolve_llm_selection(
-        {}, {"active_llm_provider": "copilot", "provider_models": {}, "active_llm_variant": "medium"}
+        {}, {"active_llm_provider": "antigravity", "provider_models": {}, "active_llm_variant": "medium"}
     )
-    assert provider == "copilot"
+    assert provider == "antigravity"
 
 
 def test_chat_not_connected_error_is_korean() -> None:

@@ -53,6 +53,14 @@ test('provider panel shows one inline notice instead of a model select when disc
   );
 });
 
+test('opening the AI provider section asks for fresh model lists (owner request 2026-12-08)', async () => {
+  const [settings, transport] = await Promise.all([read('../src/SettingsView.tsx'), read('../src/sessionTransport.ts')]);
+  assert.match(transport, /fetchProviders\(\{ fresh = false \}: \{ fresh\?: boolean \} = \{\}\)/);
+  assert.match(transport, /fresh \? '\/api\/providers\?fresh=1' : '\/api\/providers'/);
+  assert.match(settings, /fetchProviders\(\{ fresh: true \}\)\.then\(setFreshProviders\)/, 'Settings reads the providers live, not the startup copy');
+  assert.match(settings, /useEffect\(\(\) => \{\s*if \(section === 'provider'\) refreshProviders\(\);\s*\}, \[section, refreshProviders\]\);/);
+});
+
 test('settings groups one account row per provider with the xAI device flow inside its row', async () => {
   const [settings, ko] = await Promise.all([
     read('../src/SettingsView.tsx'),

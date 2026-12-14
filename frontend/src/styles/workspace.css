@@ -69,6 +69,11 @@
 @media (max-height: 700px) {
   .ws-canvas .topo-canvas { min-height: 140px; }
 }
+/* Stacked layout: the page scrolls, so the empty workspace (its example
+   cards included) grows with it instead of hiding them in its own scroll. */
+@media (max-width: 768px) {
+  .ws-canvas.empty { height: auto; }
+}
 .ws-loading { max-width: 640px; padding: 16px 0; }
 .ws-operation-status { margin: 8px 0; }
 

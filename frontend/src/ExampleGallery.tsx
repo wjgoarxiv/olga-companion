@@ -40,15 +40,19 @@ export function ExampleGallery({ disabled = false }: { readonly disabled?: boole
   const [notice, setNotice] = useState('');
   const [errorKey, setErrorKey] = useState<I18nKey | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const fetchedRef = useRef(false);
 
   useEffect(() => {
+    // The chat's empty state mounts before the runtime is ready; a read then answers 401 and the
+    // list stayed "could not load" for good. Wait until it is enabled, and read it once.
+    if (disabled || fetchedRef.current) return;
     let cancelled = false;
     void fetchExamples()
-      .then((next) => { if (!cancelled) setItems(next); })
+      .then((next) => { if (!cancelled) { fetchedRef.current = true; setErrorKey(null); setItems(next); } })
       .catch(() => { if (!cancelled) setErrorKey('examples.loadFailed'); })
       .finally(() => { if (!cancelled) setLoaded(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [disabled]);
 
   async function start(item: ExampleCard) {
     if (!claimExampleInstall(item.id)) return;

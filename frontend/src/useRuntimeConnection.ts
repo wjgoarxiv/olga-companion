@@ -48,6 +48,7 @@ export function useRuntimeConnection(args: UseRuntimeConnectionArgs) {
   const activeRunRef = useRef<Promise<void> | null>(null);
   const commitGateRef = useRef(createRuntimeCommitGate());
   const initialSessionIntentRef = useRef(createInitialSessionIntent());
+  const liveListReadRef = useRef(false);
   argsRef.current = args;
 
   function transition(next: RuntimeState): void {
@@ -137,6 +138,16 @@ export function useRuntimeConnection(args: UseRuntimeConnectionArgs) {
     attemptsRef.current = 0;
     transition('online');
     setOperatorMessage('');
+    // The connect-time list may still be the built-in one; read the live lists once, in the
+    // background, so the status bar names the same model Settings shows.
+    if (!liveListReadRef.current) {
+      liveListReadRef.current = true;
+      void session.fetchProviders({ fresh: true }).then((next) => {
+        if (!activeRef.current || generationRef.current !== generation) return;
+        setProviders(next);
+        argsRef.current.onProviders(next);
+      }).catch(() => undefined);
+    }
     if (initialSessionIntentRef.current.isPending()) {
       try {
         const { sessionId, startInitialSession } = argsRef.current;

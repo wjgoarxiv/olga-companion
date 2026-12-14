@@ -463,15 +463,20 @@ html, body { overflow: hidden; }
   .wb-narrow-note { display: block; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); color: var(--mute); }
   .workspace-popover { position: fixed; left: 10px; right: 10px; width: auto; max-height: calc(100dvh - 128px); }
   /* Narrow title bar (todo 15 probe: at 320/390 the row crushed the case
-     chip to 26px and pushed body.scrollWidth to 562). The bar swipe-scrolls
-     inside itself so nothing crushes and the page never widens; every
-     target keeps its natural 44px hit area. No visual change at widths
-     where the row fits. */
-  .wb-titlebar { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+     chip to 26px and pushed body.scrollWidth to 562). The bar wraps onto
+     more rows, so nothing crushes, the page never widens and no action sits
+     scrolled out of view; its buttons are drawn 44px for touch. */
+  .wb-titlebar { flex-wrap: wrap; height: auto; min-height: var(--tb-h); padding-block: 4px; row-gap: 4px; }
   .wb-titlebar > .wordmark,
   .wb-titlebar > .wb-crumb,
   .wb-titlebar > .wb-spacer,
   .wb-titlebar > .wb-title-actions { flex: none; }
+  .wb-title-actions { flex-wrap: wrap; max-width: 100%; }
+  .wb-title-actions .wb-btn,
+  .wb-title-actions .ui-iconbutton { min-height: 44px; }
+  .wb-title-actions .ui-iconbutton { width: 44px; min-width: 44px; }
+  /* Drawn 44px already: the desktop hit-area extender would overlap the next wrapped row. */
+  .wb-title-actions .wb-btn:not([data-busy="true"])::after { content: none; }
   .wb-crumb { max-width: 58vw; }
   .wb-crumb .case-chip { width: auto; min-width: 120px; }
 }
@@ -620,6 +625,12 @@ html[data-motion="full"] .ui-tab-badge.tick { animation: badge-tick 300ms var(--
 @media (max-width: 760px) {
   .topo-wrap.flowpath-split .topo-canvas { grid-template-columns: minmax(0, 1fr); }
   .topo-toolbar-hint { display: none; }
+}
+
+/* Phone widths: the title bar wraps to three rows (about 150px), so pinned it would cover
+   a quarter of a short screen. It scrolls away with the page instead. */
+@media (max-width: 560px) {
+  .wb-titlebar { position: static; }
 }
 
 /* Title-bar status line: the step bar's line, repeated beside the title. Display only. */

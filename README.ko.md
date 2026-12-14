@@ -156,7 +156,7 @@ OLGA Companion은 OLGA를 쓰는 엔지니어와 OLGA를 배우는 사람을 위
 <td valign="top">
 
 **유체 표와 내가 고른 AI**<br />
-사례 옆의 `.mfl`로 OLGA에 함께 설치된 Multiflash 엔진을 써서 빠진 `.tab`을 만들거나, 이미 가진 물성값으로 `.tab`을 쓰거나, 함께 들어 있는 범용 공기–물 표로 시작합니다. OpenAI(Codex), GitHub Copilot, Antigravity(Gemini), xAI(Grok)를 연결하거나, OpenAI 호환 주소에 API 키를 추가할 수 있습니다. HD AIC는 미리 준비된 항목이 있어 주소를 채우고 내 키로 쓸 수 있는 모델 목록을 불러옵니다.
+사례 옆의 `.mfl`로 OLGA에 함께 설치된 Multiflash 엔진을 써서 빠진 `.tab`을 만들거나, 이미 가진 물성값으로 `.tab`을 쓰거나, 함께 들어 있는 범용 공기–물 표로 시작합니다. OpenAI(Codex), Antigravity(Gemini), xAI(Grok)를 연결하거나, OpenAI 호환 주소에 API 키를 추가할 수 있습니다. HD AIC는 미리 준비된 항목이 있어 주소를 채우고 내 키로 쓸 수 있는 모델 목록을 불러옵니다.
 
 </td>
 </tr>
@@ -278,7 +278,7 @@ Claude Code 세션 안에서는 `/plugin marketplace add wjgoarxiv/olga-companio
 - **운영체제별로 되는 일.** 사례와 표를 읽고, 검사하고, 초안을 만드는 일은 Windows, macOS, Linux에서 됩니다. `.mfl`에서 PVT 표(`.tab`)를 만들고, OLGA를 실행하고, Multiflash를 여는 일은 두 프로그램이 설치된 Windows에서만 됩니다.
 - **앱과 같은 엔진입니다.** 플러그인 버전은 항상 같은 앱 릴리스와 맞춰 나가므로, 한쪽에서 만든 사례가 다른 쪽에서도 똑같이 열립니다.
 
-## 다른 AI 도구에서 쓰기 (Codex, Gemini CLI, OpenCode, Cursor, VS Code, Claude Desktop)
+## 다른 AI 도구에서 쓰기 (Codex, Gemini CLI, OpenCode, VS Code)
 
 도구들은 표준 [MCP](https://modelcontextprotocol.io) 서버로 되어 있어서, MCP를 지원하는 AI 도구라면 어디서든 쓸 수 있습니다. 연결 방법은 두 가지입니다.
 
@@ -308,7 +308,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
 ```
 
 사례가 있는 폴더에서 `codex`를 시작하세요. `codex mcp list`에 항목이 보이면 됩니다.
@@ -322,7 +322,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
     }
   }
 }
@@ -340,7 +340,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -348,40 +348,6 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
 ```
 
 `opencode mcp list`에 **connected**가 나오면 됩니다.
-</details>
-
-<details>
-<summary><b>Claude Desktop</b> — 설정 → 개발자 → 구성 편집</summary>
-
-```json
-{
-  "mcpServers": {
-    "olga-companion": {
-      "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
-      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
-    }
-  }
-}
-```
-
-Claude Desktop에는 작업 폴더가 따로 없어서 `OLGA_WORKSPACE_DIR`로 사례 폴더를 지정합니다. 저장한 뒤 Claude Desktop을 다시 시작하세요.
-</details>
-
-<details>
-<summary><b>Cursor</b> — <code>~/.cursor/mcp.json</code> (또는 프로젝트의 <code>.cursor/mcp.json</code>)</summary>
-
-```json
-{
-  "mcpServers": {
-    "olga-companion": {
-      "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
-      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
-    }
-  }
-}
-```
 </details>
 
 <details>
@@ -393,7 +359,7 @@ Claude Desktop에는 작업 폴더가 따로 없어서 `OLGA_WORKSPACE_DIR`로 �
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }
@@ -407,10 +373,9 @@ Claude Code 플러그인에는 언제 어떤 도구를 쓰는지 알려 주는 �
 
 | 도구 | 붙여 넣을 곳 |
 |---|---|
-| Codex CLI, OpenCode, Cursor | `AGENTS.md` |
+| Codex CLI, OpenCode | `AGENTS.md` |
 | Gemini CLI | `GEMINI.md` |
 | VS Code (Copilot) | `.github/copilot-instructions.md` |
-| Claude Desktop | 프로젝트 지침, 또는 대화 첫 메시지 |
 
 ### 4단계. 써 보기
 
@@ -420,7 +385,7 @@ Claude Code 플러그인에는 언제 어떤 도구를 쓰는지 알려 주는 �
 
 읽기는 허락이 필요 없습니다. 파일을 쓰거나 OLGA 실행을 시작하거나 멈추는 도구에는 그런 도구라는 표시가 붙어 있고, 먼저 물을지는 **쓰는 AI 도구**가 정합니다. 서버가 따로 확인 창을 띄우지는 않습니다.
 
-- Claude Code와 Claude Desktop은 기본으로 묻습니다. 다른 도구도 대부분 묻지만, 묻지 않고 바로 실행하는 설정(자동 실행, `trust: true`, "yolo" 모드 같은 것)도 있습니다. 이 서버에는 그런 설정을 꺼 두세요.
+- Claude Code는 기본으로 묻습니다. 다른 도구도 대부분 묻지만, 묻지 않고 바로 실행하는 설정(자동 실행, `trust: true`, "yolo" 모드 같은 것)도 있습니다. 이 서버에는 그런 설정을 꺼 두세요.
 - 묻지 않더라도 쓰기는 언제나 새 파일로 저장되므로 원래 사례, 표, 결과는 덮어쓰지 않습니다. 다만 실행은 확인 없이 시작될 수 있습니다.
 - 도구 설정과 상관없이 쓰기, 실행, 중지를 앱이 하나하나 확인하게 하려면 앱을 켜 두고 **설정 → AI 도구 연결**을 쓰세요.
 
@@ -450,7 +415,7 @@ OLGA Companion은 오픈소스라서 누구나 복사하고 다시 빌드할 수
 |---|---|---|
 | Windows x64 | 전부 | OLGA가 Windows용 프로그램입니다 |
 | OLGA | 실제 실행 | OLGA 2022.1에서 시험했습니다. 살펴보기와 결과 읽기는 OLGA 없이도 됩니다 |
-| AI 공급자 | 대화 | OpenAI(Codex), GitHub Copilot, Antigravity(Gemini), xAI(Grok), 또는 API 키 |
+| AI 공급자 | 대화 | OpenAI(Codex), Antigravity(Gemini), xAI(Grok), 또는 API 키 |
 | Multiflash | 선택 | 사례에 맞춘 유체 표. OLGA에 함께 들어 있는 Multiflash 엔진으로 앱이 `.mfl`에서 `.tab`을 만듭니다 |
 
 <a id="faq"></a>

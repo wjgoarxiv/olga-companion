@@ -44,6 +44,18 @@
 
 :root {
   color-scheme: light;
+  /* Provider logo colours, as the brands draw them (ProviderLogo.tsx). Claude and Gemini are the
+     same in both themes; OpenCode and Antigravity use their own light files here and their dark
+     files in the two dark blocks below. Antigravity's dark file is pure white, which the
+     stylesheets never hard-code, so dark mode draws it in the theme's brightest text colour. */
+  --logo-claude: #D97757;
+  --logo-gemini: #3186FF;
+  --logo-opencode-frame: #1F1F1F;
+  --logo-opencode-inner: #D2D2D2;
+  /* On a selected (--select) chip OpenCode uses its other official file, which stays legible there. */
+  --logo-opencode-frame-alt: #EEEEEE;
+  --logo-opencode-inner-alt: #4B4B4B;
+  --logo-antigravity: #202124;
   --font-ui: "Meslo LGS NF", "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", ui-monospace, Consolas, monospace;
   --font-mono: "Meslo LGS NF", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Pretendard Variable", monospace;
   --font-display: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
@@ -213,6 +225,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --logo-opencode-frame: #EEEEEE;
+    --logo-opencode-inner: #4B4B4B;
+    --logo-opencode-frame-alt: #1F1F1F;
+    --logo-opencode-inner-alt: #D2D2D2;
+    --logo-antigravity: var(--ink);
     --bg: #16161e;
     --bg-deep: #101018;
     --panel: #1a1b26;
@@ -354,6 +371,11 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --logo-opencode-frame: #EEEEEE;
+  --logo-opencode-inner: #4B4B4B;
+  --logo-opencode-frame-alt: #1F1F1F;
+  --logo-opencode-inner-alt: #D2D2D2;
+  --logo-antigravity: var(--ink);
   --bg: #16161e;
   --bg-deep: #101018;
   --panel: #1a1b26;

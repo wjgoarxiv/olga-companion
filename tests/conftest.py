@@ -26,6 +26,22 @@ def _fresh_capability_cache():
 
 
 @pytest.fixture(autouse=True)
+def _no_live_model_lists(monkeypatch):
+    """A provider signed in on the developer's PC must not reach the network from a test, nor
+    make a test's model list depend on that account. tests/test_live_model_lists.py turns
+    these back on with a fake network."""
+    from olga_companion.llm import codex_live_models
+    from olga_companion.llm.antigravity import live_models
+
+    for module in (codex_live_models, live_models):
+        monkeypatch.setattr(module, "LIVE", False)
+        module.clear_cache()
+    yield
+    for module in (codex_live_models, live_models):
+        module.clear_cache()
+
+
+@pytest.fixture(autouse=True)
 def _no_local_claude_cli(tmp_path, monkeypatch):
     """A Claude Code installed on the developer's PC must not make provider tests depend on it.
     The CLI counts as not found unless a test puts `claude_cli_discovery.peek_now` back."""

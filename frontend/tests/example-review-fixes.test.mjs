@@ -118,3 +118,11 @@ test('the gallery says it is loading, not empty, until the list arrives', () => 
     assert.match(text, /'examples\.loadFailed':/);
   }
 });
+
+test('the chat gallery waits for the runtime before reading the list, then reads it once', () => {
+  // 2026-12: mounted before the session token, the read answered 401 and "could not load" stuck.
+  const gallery = read('../src/ExampleGallery.tsx');
+  assert.match(gallery, /if \(disabled \|\| fetchedRef\.current\) return;/);
+  assert.match(gallery, /fetchedRef\.current = true;/);
+  assert.match(gallery, /\}, \[disabled\]\);/);
+});

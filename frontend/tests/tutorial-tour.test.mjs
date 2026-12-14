@@ -77,6 +77,15 @@ test('T7 tour: advances only on the current step event, in order', async () => {
   assert.deepEqual(advanceTutorial(state, TUTORIAL_EVENTS.WORKSPACE_CHOSEN), state);
 });
 
+test('Later on the welcome card closes it; the tutorial button then starts at step 1', () => {
+  const later = pauseTutorial(initialTutorialState());
+  assert.equal(later.status, 'paused', 'an idle tour pauses, so the welcome card (shown only when idle) goes away');
+  assert.equal(later.index, 0);
+  const resumed = resumeTutorial(later);
+  assert.equal(resumed.status, 'active');
+  assert.equal(resumed.index, 0);
+});
+
 test('T7 tour: skip pauses later resume and replay restart the tour', async () => {
   const storage = memoryStorage();
   let state = startTutorial(initialTutorialState());

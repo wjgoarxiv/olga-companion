@@ -8,6 +8,8 @@ import type { Health } from '../types';
 import { useLocale } from '../i18n/index.ts';
 import type { WorkbenchView } from './useWorkbenchLayout';
 import UpdateNotice from '../UpdateNotice';
+import AgentLinkChip from './AgentLinkChip';
+import { openSettingsSection } from '../SettingsView';
 import SupportInfo from '../SupportInfo';
 import { getProxyStatus, refresh as refreshProxyStatus, subscribe as subscribeProxyStatus } from '../proxyStatus.mjs';
 
@@ -69,6 +71,8 @@ export default function StatusBar({
         <span className="wb-status-model-kicker">{t('status.aiModel')}</span>
         <strong className="wb-status-model-name">{modelLabel}</strong>
       </span>
+      {/* onOpenUpdates only switches to Settings; the section is chosen first. */}
+      <AgentLinkChip onOpen={() => { openSettingsSection('aitools'); onOpenUpdates(); }} />
       {proxy.enabled && proxy.ok && (
         <span className="wb-status-proxy" aria-label={t('settings.statusProxyOn')} title={t('settings.statusProxyOn')}>
           {t('settings.statusProxyOn')}

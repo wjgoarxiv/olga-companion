@@ -40,6 +40,12 @@ test('M4 banner: R-cleared copy, 3 buttons with the flow, 2 without', async () =
   assert.match(slot, /pvtUnresolvable|pvt_reference/, 'banner degrades to unresolvable pvt_reference');
 });
 
+test('M4 banner waits for an open case (its copy says "this case")', async () => {
+  // 2026-12 overhaul: with no case open the banner said "이 사례에는 …" about nothing.
+  const slot = await read('../src/shell/StepBarSlot.tsx');
+  assert.match(slot, /const showBanner = Boolean\(props\.workspace\.active\.name\)\s*&&/, 'no case is null or empty');
+});
+
 test('T5 flow starts empty: no model default, no composition, live sum', async () => {
   const [flow, css] = await Promise.all([
     read('../src/shell/FluidTableFlow.tsx'),

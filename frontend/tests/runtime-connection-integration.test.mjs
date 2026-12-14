@@ -38,6 +38,16 @@ test('runtime connection coordinates safe hydration, single initial chat, and vi
   assert.doesNotMatch(hook, /newSession|setActiveCase|runExecute|sweepExecute|streamChat/, 'automatic recovery remains GET-only');
 });
 
+test('after the first connect the app reads the live model lists once, so the status bar matches Settings', async () => {
+  // 2026-12-08: the connect-time list could be the built-in one, so the status bar named a model the
+  // account's live list (shown in Settings) no longer offered until the next 20 s heartbeat.
+  const hook = await read('../src/useRuntimeConnection.ts');
+  assert.match(hook, /if \(!liveListReadRef\.current\) \{\s*liveListReadRef\.current = true;/, 'only once per mount');
+  assert.match(hook, /session\.fetchProviders\(\{ fresh: true \}\)/, 'waits for the live lists in the background');
+  assert.match(hook, /generationRef\.current !== generation\) return;\s*setProviders\(next\);\s*argsRef\.current\.onProviders\(next\);/,
+    'a stale answer is dropped; a current one updates the list and the model choice');
+});
+
 test('protected views cannot issue requests before safe runtime hydration completes', async () => {
   const [app, centre] = await Promise.all([
     read('../src/App.tsx'),

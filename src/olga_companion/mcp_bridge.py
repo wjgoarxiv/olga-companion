@@ -66,6 +66,17 @@ def _error(request_id: Any, code: int, message: str) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "error": {"code": code, "message": message}}
 
 
+def _hello(params: dict[str, Any], post: Post) -> None:
+    """Tell the app which tool just connected (Agent Link). Best effort: the app may be closed."""
+    info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+    name, version = info.get("name"), info.get("version")
+    body = {"name": name[:200] if isinstance(name, str) else "", "version": version[:60] if isinstance(version, str) else ""}
+    try:
+        post("POST", "/api/bridge/hello", body)
+    except BridgeUnavailable:
+        pass
+
+
 def handle(message: Any, post: Post) -> dict[str, Any] | None:
     """One JSON-RPC message in, one response out (None for a notification)."""
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -76,6 +87,7 @@ def handle(message: Any, post: Post) -> dict[str, Any] | None:
         return None  # notifications/initialized and friends need no answer
     params = message.get("params") if isinstance(message.get("params"), dict) else {}
     if method == "initialize":
+        _hello(params, post)
         return _result(
             request_id,
             {

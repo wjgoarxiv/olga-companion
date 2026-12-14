@@ -4,15 +4,15 @@ Single honest source of which models each AI provider actually offers, so the
 Settings UI can show a model picker per provider and the dispatch layer
 (src/llm_client_factory.py) can validate a selection before routing a request.
 
-Design rules:
-- OpenAI/Codex models come from `codex_oauth.SUPPORTED_MODELS` — the live
-  ChatGPT-Codex account allowlist (NOT the broad antigravity/constants
-  OPENAI_MODELS catalog, most of whose entries 400 on this account).
-- Copilot / Antigravity models come from the static catalogs in
-  `antigravity/constants.py` (the provider serves these via its own infra).
-- Providers with no model catalog wired yet (anthropic, openrouter) report an
-  empty list — the UI shows no picker until a backend exists (no fake options).
-- Nothing here is fetched from a network; all catalogs are static facts.
+Design rules (owner request 2026-12-08: a connected provider lists its current models):
+- OpenAI/Codex: the signed-in account's own picker list (`codex_live_models`), with each
+  model's reasoning efforts; the built-in `codex_oauth.SUPPORTED_MODELS` when it cannot be read.
+- Antigravity: the account's served list (`antigravity/live_models`); the built-in
+  `antigravity/constants.py` list when it cannot be read.
+- Copilot: every model Copilot's own picker offers the account (`copilot_auth`), live.
+- xAI and API keys read their lists live too; Claude Code keeps its aliases, which always
+  point at the newest model.
+- Hot status polls pass `cache_only=True` and never wait for the network.
 """
 from __future__ import annotations
 
@@ -50,7 +50,8 @@ _OPENAI_TIERS: dict[str, str] = {
 }
 
 
-def _openai_models() -> list[ModelCatalogEntry]:
+def _openai_models(*, cache_only: bool = False) -> list[ModelCatalogEntry]:
+    from . import codex_live_models
     from .codex_oauth import SUPPORTED_MODELS, default_variant, supported_variants
 
     # A rejected model stays out of the picker (same rule as copilot): offering
@@ -61,6 +62,20 @@ def _openai_models() -> list[ModelCatalogEntry]:
         unsupported = provider_runtime_status.unsupported_models("openai")
     except Exception:  # noqa: BLE001  # noqa: BROAD_EXCEPT_OK — catalog is fail-soft
         unsupported = set()
+
+    live = codex_live_models.list_models(cache_only=cache_only)
+    if live:
+        return [
+            {
+                "id": entry["id"],
+                "label": entry["label"],
+                "tier": _OPENAI_TIERS.get(entry["id"], "standard"),
+                "reasoning_efforts": list(entry["efforts"]),
+                "default_effort": entry["default_effort"],
+            }
+            for entry in live
+            if entry["id"] not in unsupported
+        ]
 
     out: list[ModelCatalogEntry] = []
     for mid in SUPPORTED_MODELS:
@@ -89,22 +104,11 @@ def _catalog_models(models_dict: dict[str, Any]) -> list[ModelCatalogEntry]:
     return out
 
 
-# GitHub Copilot's per-account /models endpoint serves many families, several of which the
-# /chat/completions surface then rejects (400 model_not_supported) or that the owner does not want
-# offered. Owner directive (2026-06-07, BINDING): the Copilot picker must offer EXACTLY these four
-# models, in this order, with these display labels — nothing else, regardless of the live list.
-# Default = GPT-5.4 mini. Mapping display→id confirmed against api.individual.githubcopilot.com/models.
-# NOTE: the exact runtime acceptance of gpt-5.4-mini on the /chat/completions surface needs a LIVE
-# Copilot call to confirm; if it 400s the fallback (see copilot_clients) re-routes to another
-# allowlisted model and records a one-shot notice.
-_COPILOT_ALLOWED: tuple[tuple[str, str], ...] = (
-    ("gpt-5.4-mini", "GPT-5.4 mini (default)"),
-    ("gpt-5-mini", "GPT-5 mini"),
-    ("claude-haiku-4.5", "Claude Haiku 4.5"),
-    ("gemini-3.1-pro-preview", "Gemini 3.1 Pro (Preview)"),
-)
-_COPILOT_ALLOWED_IDS: tuple[str, ...] = tuple(mid for mid, _ in _COPILOT_ALLOWED)
-_COPILOT_ALLOWED_LABELS: dict[str, str] = {mid: label for mid, label in _COPILOT_ALLOWED}
+# Owner decision 2026-12-08 replaces the fixed four-model Copilot list of 2026-06-07: the picker
+# offers every model Copilot's own picker offers the account. GPT-5.4 mini stays the default
+# while the account serves it. A model the chat surface rejects at runtime still drops out
+# (provider_runtime_status), so it is not offered twice.
+_COPILOT_DEFAULT = "gpt-5.4-mini"
 
 
 # Claude Code's own model aliases; "default" leaves the choice to the user's Claude Code.
@@ -128,19 +132,31 @@ def _copilot_models(*, cache_only: bool = False) -> list[ModelCatalogEntry]:
     except Exception:  # noqa: BLE001  # noqa: BROAD_EXCEPT_OK — optional lookup is fail-soft
         unsupported = set()
 
-    # The account actually serves these ids (intersect the live list with the owner allowlist so we
-    # never offer a model the account can't reach — and never offer anything outside the four).
-    served = {m["id"] for m in list_chat_models(cache_only=cache_only) if m.get("id")}
+    served = [m for m in list_chat_models(cache_only=cache_only) if isinstance(m, dict) and m.get("id")]
+    # Copilot's own picker flag; an answer without any flag means every chat model is offered.
+    shown = [m for m in served if m.get("picker")] or served
     out: list[ModelCatalogEntry] = []
-    for mid in _COPILOT_ALLOWED_IDS:
-        if mid not in served or mid in unsupported:
+    seen: set[str] = set()
+    for m in shown:
+        mid = str(m["id"])
+        if mid in unsupported or mid in seen:
             continue
-        out.append({
-            "id": mid,
-            "label": _COPILOT_ALLOWED_LABELS[mid],
-            "tier": "picker",
-        })
+        seen.add(mid)
+        out.append({"id": mid, "label": str(m.get("label") or mid), "tier": "picker"})
     return out
+
+
+def _antigravity_models(*, cache_only: bool = False) -> list[ModelCatalogEntry]:
+    from .antigravity import live_models
+
+    live = live_models.list_models(cache_only=cache_only)
+    if live:
+        return [{"id": m["id"], "label": m["label"], "tier": "standard"} for m in live]
+    from .antigravity.constants import AUTH_PROVIDERS
+
+    info = AUTH_PROVIDERS.get("antigravity", {})
+    models_dict = info.get("models_dict") if isinstance(info, dict) else None
+    return _catalog_models(models_dict) if isinstance(models_dict, dict) else []
 
 
 def _xai_models(*, cache_only: bool = False) -> list[ModelCatalogEntry]:
@@ -157,18 +173,13 @@ def available_models(provider_id: str, *, cache_only: bool = False) -> list[Mode
     background) — use it on hot status-poll paths. Never raises."""
     try:
         if provider_id == "openai":
-            return _openai_models()
+            return _openai_models(cache_only=cache_only)
         if provider_id == "copilot":
             return _copilot_models(cache_only=cache_only)
         if provider_id == "xai":
             return _xai_models(cache_only=cache_only)
         if provider_id == "antigravity":
-            from .antigravity.constants import AUTH_PROVIDERS
-
-            info = AUTH_PROVIDERS.get(provider_id, {})
-            models_dict = info.get("models_dict") if isinstance(info, dict) else None
-            if isinstance(models_dict, dict):
-                return _catalog_models(models_dict)
+            return _antigravity_models(cache_only=cache_only)
         if provider_id == "apikey":
             from .api_key_connections import catalog_entries
 
@@ -184,36 +195,27 @@ def default_model(provider_id: str, *, cache_only: bool = False) -> str | None:
     """The provider's default model id, or None when it has no catalog."""
     try:
         if provider_id == "openai":
-            from .codex_oauth import DEFAULT_MODEL, SUPPORTED_MODELS
+            from .codex_oauth import DEFAULT_MODEL
 
-            try:
-                from . import provider_runtime_status
-
-                unsupported = provider_runtime_status.unsupported_models("openai")
-            except Exception:  # noqa: BLE001  # noqa: BROAD_EXCEPT_OK
-                unsupported = set()
-            for mid in SUPPORTED_MODELS:
-                if mid not in unsupported:
-                    return mid
-            return DEFAULT_MODEL
+            # The account's first model (its own priority order), else the built-in default.
+            models = _openai_models(cache_only=cache_only)
+            return models[0]["id"] if models else DEFAULT_MODEL
         if provider_id == "copilot":
-            models = _copilot_models(cache_only=cache_only)
-            ids = [m["id"] for m in models]
+            ids = [m["id"] for m in _copilot_models(cache_only=cache_only)]
             if not ids:
                 return None
-            # Owner directive: default = GPT-5.4 mini. If the account doesn't serve it, fall to the
-            # next allowlisted model that IS offered (allowlist order = preference order).
-            for pref in _COPILOT_ALLOWED_IDS:
-                if pref in ids:
-                    return pref
-            return ids[0]
+            return _COPILOT_DEFAULT if _COPILOT_DEFAULT in ids else ids[0]
         if provider_id == "xai":
             models = _xai_models(cache_only=cache_only)
             return models[0]["id"] if models else None
         if provider_id == "antigravity":
             from .antigravity import constants as c
 
-            return getattr(c, "DEFAULT_LLM_MODEL", None)
+            ids = [m["id"] for m in _antigravity_models(cache_only=cache_only)]
+            preferred = getattr(c, "DEFAULT_LLM_MODEL", None)
+            if preferred in ids or not ids:
+                return preferred
+            return ids[0]
         if provider_id == "claude_cli":
             return _CLAUDE_CLI_MODELS[0][0]
         return None
@@ -230,10 +232,12 @@ def is_valid_model(provider_id: str, model: str) -> bool:
 
 def model_label(provider_id: str, model_id: str) -> str:
     """Display label for a model id, falling back to the id itself."""
+    if provider_id in ("openai", "copilot", "antigravity"):
+        listed = next((m["label"] for m in available_models(provider_id, cache_only=True) if m["id"] == model_id), None)
+        if listed:
+            return listed
     if provider_id == "openai":
         return _OPENAI_LABELS.get(model_id, model_id)
-    if provider_id == "copilot":
-        return _COPILOT_ALLOWED_LABELS.get(model_id, model_id)
     if provider_id == "claude_cli":
         return dict(_CLAUDE_CLI_MODELS).get(model_id, model_id)
     return model_id
@@ -246,8 +250,9 @@ def model_label(provider_id: str, model_id: str) -> str:
 _KNOWN_PROVIDERS = frozenset({"openai", "copilot", "antigravity", "xai", "apikey", "claude_cli"})
 
 # Backend order for the Settings panel and the no-saved-selection default.
-# anthropic / openrouter have no backend and are never listed.
-PROVIDER_ORDER: tuple[str, ...] = ("openai", "copilot", "antigravity", "xai", "apikey", "claude_cli")
+# anthropic / openrouter have no backend and are never listed. GitHub Copilot was dropped
+# (owner, 2026-12-08); its client stays only so an approval left by an older Copilot chat resumes.
+PROVIDER_ORDER: tuple[str, ...] = ("openai", "antigravity", "xai", "apikey", "claude_cli")
 
 
 def provider_login(provider_id: str) -> str:

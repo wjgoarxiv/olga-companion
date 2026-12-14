@@ -217,10 +217,10 @@ def test_a_wrong_or_revoked_secret_is_refused() -> None:
     revoked = _call(_post_via(client, secret), "olga_glossary", {"term": "ENDTIME"})
     assert revoked["isError"] is True and "not connected" in revoked["content"][0]["text"]
 
-    # A fresh Connect replaces the old secret.
+    # A fresh Connect adds a secret; the earlier registration keeps working until Remove.
     old = bridge_registry.issue("gemini")
     bridge_registry.issue("gemini")
-    assert bridge_registry.product_for(old) is None
+    assert bridge_registry.product_for(old) == "gemini"
 
 
 def test_a_page_cannot_call_the_bridge_routes() -> None:

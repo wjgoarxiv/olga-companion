@@ -67,11 +67,14 @@ def api_session_token() -> dict[str, str]:
 
 
 @router.get("/api/providers")
-def api_providers() -> dict[str, Any]:
+def api_providers(fresh: bool = False) -> dict[str, Any]:
+    """`fresh=1` (Settings → AI provider, on open) waits for the live model list of each
+    connected provider; the plain poll never waits for the network."""
     sidecar = _facade()
     providers = []
     for name in sidecar.llm_catalog.PROVIDER_ORDER:
-        models = sidecar.llm_catalog.available_models(name, cache_only=True)
+        connected = sidecar.llm_catalog.is_connected(name)
+        models = sidecar.llm_catalog.available_models(name, cache_only=not (fresh and connected))
         if name == "apikey":
             models = [{"id": item["id"], "label": item["label"]} for item in models]
         providers.append(
@@ -80,7 +83,7 @@ def api_providers() -> dict[str, Any]:
                 "known": sidecar.llm_catalog.is_known_provider(name),
                 "models": models,
                 "has_catalog": bool(models),
-                "connected": sidecar.llm_catalog.is_connected(name),
+                "connected": connected,
                 "login": sidecar.llm_catalog.provider_login(name),
             }
         )

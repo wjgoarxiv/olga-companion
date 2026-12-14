@@ -2,7 +2,9 @@
 
 Connect issues a random secret that is written into that product's MCP entry; only its
 SHA-256 is kept here. A bridge call names no product of its own: the product is whichever
-issued secret matched, so a caller cannot label itself as another tool. Remove revokes.
+issued secret matched, so a caller cannot label itself as another tool. Copying again adds a
+secret: the newest MAX_SECRETS stay valid together, so an earlier registration keeps working.
+Remove revokes them all.
 """
 
 from __future__ import annotations
@@ -18,7 +20,17 @@ from typing import Any, Final
 
 from . import config
 
-PRODUCTS: Final = {"claude-code": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI"}
+PRODUCTS: Final = {
+    "claude-code": "Claude Code",
+    "codex": "Codex",
+    "gemini": "Gemini CLI",
+    "antigravity": "Antigravity",
+    "antigravity-cli": "Antigravity CLI",
+    "antigravity-cli-wsl": "Antigravity CLI (WSL)",
+    "grok": "Grok Build",
+    "opencode": "OpenCode",
+}
+MAX_SECRETS: Final = 5
 _LOCK = threading.Lock()
 
 
@@ -48,6 +60,13 @@ def _load() -> dict[str, Any]:
     return data
 
 
+def _read() -> dict[str, Any]:
+    """`_load` for readers: under the writers' lock, because on Windows a file another thread
+    still has open cannot be replaced, and a Connect or Remove would then fail."""
+    with _LOCK:
+        return _load()
+
+
 def _save(data: dict[str, Any]) -> None:
     config._atomic_write(_path(), json.dumps(data, sort_keys=True))
 
@@ -58,26 +77,72 @@ def _product(product: str) -> str:
     return product
 
 
+def _is_digest(value: Any) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
+
+
+def _digests(entry: Any) -> list[str]:
+    """Stored digests, oldest first. A 0.1.37 record holds one under `secret_sha256`; anything
+    that is not a SHA-256 hex digest is ignored, so a damaged record matches nothing."""
+    if not isinstance(entry, dict):
+        return []
+    many = entry.get("secret_sha256s")
+    found = [item for item in many if _is_digest(item)] if isinstance(many, list) else []
+    one = entry.get("secret_sha256")
+    if _is_digest(one) and one not in found:
+        found.append(one)
+    return found
+
+
 def issue(product: str) -> str:
-    """A fresh secret for `product`; any earlier one for it stops working."""
+    """One more secret for `product`; the newest MAX_SECRETS stay valid, older ones stop."""
     with _LOCK:
         data = _load()
         secret = secrets.token_urlsafe(32)
-        entry = data["products"].get(_product(product), {})
-        data["products"][product] = {**entry, "secret_sha256": _digest(secret)}
+        current = data["products"].get(_product(product))
+        entry = dict(current) if isinstance(current, dict) else {}
+        kept = [*_digests(entry), _digest(secret)][-MAX_SECRETS:]
+        entry.pop("secret_sha256", None)
+        data["products"][product] = {**entry, "secret_sha256s": kept}
         _save(data)
     return secret
+
+
+def digests(product: str) -> list[str]:
+    """The stored digests for `product`, oldest first, to hand back to `withdraw`."""
+    return _digests(_read()["products"].get(_product(product)))
+
+
+def withdraw(product: str, secret: str, before: list[str]) -> None:
+    """Undo `issue` after the secret could not be written anywhere: drop it and put back the
+    digests it pushed out, so a failed Connect leaves every working registration working."""
+    with _LOCK:
+        data = _load()
+        entry = data["products"].get(_product(product))
+        if not isinstance(entry, dict):
+            return
+        current = _digests(entry)
+        gone = _digest(secret)
+        if gone not in current:
+            return
+        rest = [item for item in current if item != gone]
+        dropped = [item for item in before if item not in current]
+        entry.pop("secret_sha256", None)
+        entry["secret_sha256s"] = [*dropped, *rest][-MAX_SECRETS:]
+        _save(data)
 
 
 def revoke(product: str) -> bool:
     with _LOCK:
         data = _load()
         entry = data["products"].get(_product(product))
-        if not entry or "secret_sha256" not in entry:
+        if not isinstance(entry, dict) or not ({"secret_sha256", "secret_sha256s"} & set(entry)):
             return False
-        entry.pop("secret_sha256")
+        had = bool(_digests(entry))
+        entry.pop("secret_sha256", None)
+        entry.pop("secret_sha256s", None)
         _save(data)
-    return True
+    return had
 
 
 def product_for(secret: str | None) -> str | None:
@@ -86,22 +151,25 @@ def product_for(secret: str | None) -> str | None:
         return None
     digest = _digest(secret)
     try:
-        data = _load()
+        data = _read()
     except BridgeRegistryError:
         return None
     for product, entry in data["products"].items():
-        stored = entry.get("secret_sha256") if isinstance(entry, dict) else None
-        if isinstance(stored, str) and secrets.compare_digest(stored, digest):
+        # A tool no longer listed (Cursor, dropped 2026-12-08) cannot be removed from Settings,
+        # so a secret it still holds must not keep working.
+        if product not in PRODUCTS:
+            continue
+        if any(secrets.compare_digest(stored, digest) for stored in _digests(entry)):
             return product
     return None
 
 
 def connected(product: str) -> bool:
     try:
-        entry = _load()["products"].get(_product(product))
+        entry = _read()["products"].get(_product(product))
     except BridgeRegistryError:
         return False
-    return bool(isinstance(entry, dict) and entry.get("secret_sha256"))
+    return bool(_digests(entry))
 
 
 def session_for(product: str, new_session: Any) -> str:
@@ -131,7 +199,7 @@ def set_connection(product: str, record: dict[str, Any] | None) -> None:
 
 def connection(product: str) -> dict[str, Any] | None:
     try:
-        entry = _load()["products"].get(_product(product))
+        entry = _read()["products"].get(_product(product))
     except BridgeRegistryError:
         return None
     record = entry.get("connection") if isinstance(entry, dict) else None
@@ -148,10 +216,13 @@ def forget_session(product: str) -> None:
 
 def is_bridge_session(session_id: str) -> bool:
     try:
-        products = _load()["products"].values()
+        products = _read()["products"].items()
     except BridgeRegistryError:
         return False
-    return any(isinstance(entry, dict) and entry.get("session_id") == session_id for entry in products)
+    return any(
+        product in PRODUCTS and isinstance(entry, dict) and entry.get("session_id") == session_id
+        for product, entry in products
+    )
 
 
 @dataclass
@@ -228,7 +299,7 @@ def record_pending(pending_id: str, record: dict[str, Any]) -> None:
 def pending_record(pending_id: str, product: str) -> dict[str, Any] | None:
     """Only the product that asked may see its approval."""
     try:
-        record = _load()["pending"].get(pending_id)
+        record = _read()["pending"].get(pending_id)
     except BridgeRegistryError:
         return None
     if not isinstance(record, dict) or record.get("product") != product:

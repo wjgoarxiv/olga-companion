@@ -149,7 +149,7 @@ Build a network from a `.csv` or `.xlsx` pipe table with a four-step wizard. It 
 <td valign="top">
 
 **Fluid tables and your own AI**<br />
-Make a missing `.tab` from the `.mfl` next to the case with the Multiflash engine installed with OLGA, write one from property values you already have, or start from the bundled generic air–water table. Connect OpenAI (Codex), GitHub Copilot, Antigravity (Gemini) or xAI (Grok), or add an API key for an OpenAI-compatible endpoint. HD AIC has a ready-made entry that fills in the address and lists the models your key can use.
+Make a missing `.tab` from the `.mfl` next to the case with the Multiflash engine installed with OLGA, write one from property values you already have, or start from the bundled generic air–water table. Connect OpenAI (Codex), Antigravity (Gemini) or xAI (Grok), or add an API key for an OpenAI-compatible endpoint. HD AIC has a ready-made entry that fills in the address and lists the models your key can use.
 
 </td>
 </tr>
@@ -269,7 +269,7 @@ Inside a Claude Code session the same commands are `/plugin marketplace add wjgo
 - **What works where.** Reading, checking and drafting cases and tables work on Windows, macOS and Linux. Making a PVT table (`.tab`) from an `.mfl`, running OLGA and opening Multiflash need Windows with OLGA and Multiflash installed.
 - **Same engine as the app.** The plugin's version always matches the app release it comes from, so a case made in one opens the same way in the other.
 
-## Use from other AI tools (Codex, Gemini CLI, OpenCode, Cursor, VS Code, Claude Desktop)
+## Use from other AI tools (Codex, Gemini CLI, OpenCode, VS Code)
 
 The tools are a standard [MCP](https://modelcontextprotocol.io) server, so any AI tool that speaks MCP can use them. There are two ways to connect.
 
@@ -299,7 +299,7 @@ Every entry runs the same command. The `@v…` part at the end of the address is
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
 ```
 
 Start `codex` in the folder that holds your cases. `codex mcp list` shows the entry.
@@ -313,7 +313,7 @@ Start `codex` in the folder that holds your cases. `codex mcp list` shows the en
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
     }
   }
 }
@@ -331,7 +331,7 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -339,40 +339,6 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
 ```
 
 `opencode mcp list` should say **connected**.
-</details>
-
-<details>
-<summary><b>Claude Desktop</b> — Settings → Developer → Edit Config</summary>
-
-```json
-{
-  "mcpServers": {
-    "olga-companion": {
-      "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
-      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
-    }
-  }
-}
-```
-
-Claude Desktop has no working folder, so `OLGA_WORKSPACE_DIR` names the folder with your cases. Restart Claude Desktop afterwards.
-</details>
-
-<details>
-<summary><b>Cursor</b> — <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project)</summary>
-
-```json
-{
-  "mcpServers": {
-    "olga-companion": {
-      "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
-      "env": { "OLGA_WORKSPACE_DIR": "C:/Users/<you>/olga-cases" }
-    }
-  }
-}
-```
 </details>
 
 <details>
@@ -384,7 +350,7 @@ Claude Desktop has no working folder, so `OLGA_WORKSPACE_DIR` names the folder w
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.37", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }
@@ -398,10 +364,9 @@ In Claude Code the plugin brings a short guide on which tool to use when ([`plug
 
 | Tool | Put the guide in |
 |---|---|
-| Codex CLI, OpenCode, Cursor | `AGENTS.md` |
+| Codex CLI, OpenCode | `AGENTS.md` |
 | Gemini CLI | `GEMINI.md` |
 | VS Code (Copilot) | `.github/copilot-instructions.md` |
-| Claude Desktop | A project's instructions, or paste it at the start of the chat |
 
 ### Step 4. Try it
 
@@ -411,7 +376,7 @@ Ask something that only reads, for example *"Review the .genkey cases in this fo
 
 Reading needs no permission. Tools that write a file, start an OLGA run or stop one are marked as such, and **your AI tool** decides whether to ask you first; the server itself does not show a prompt.
 
-- Claude Code and Claude Desktop ask by default. Most other tools ask too, but they also have a setting that runs every tool without asking (for example auto-run, `trust: true` or a "yolo" mode). Keep it off for this server.
+- Claude Code asks by default. Most other tools ask too, but they also have a setting that runs every tool without asking (for example auto-run, `trust: true` or a "yolo" mode). Keep it off for this server.
 - Even without a prompt, a write always makes a new file, so your original case, table or result is never overwritten. A run, however, would start without your say.
 - If you want the app to check every write, run and stop whatever the tool's settings, use **Settings → Connect AI tools** with the app open.
 
@@ -439,7 +404,7 @@ If you find a copy that claims to be OLGA Companion but did not come from this p
 |---|---|---|
 | Windows x64 | Everything | OLGA is Windows software |
 | OLGA | Real runs | Tested with OLGA 2022.1. Inspection and result reading work without it |
-| An AI provider | Chat | OpenAI (Codex), GitHub Copilot, Antigravity (Gemini), xAI (Grok), or an API key |
+| An AI provider | Chat | OpenAI (Codex), Antigravity (Gemini), xAI (Grok), or an API key |
 | Multiflash | Optional | Case-specific fluid tables; the app makes the `.tab` from an `.mfl` with the Multiflash engine that comes with OLGA |
 
 ## FAQ and troubleshooting

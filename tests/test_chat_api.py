@@ -137,14 +137,14 @@ def test_providers_catalog_is_honest():
     r = client.get("/api/providers")
     assert r.status_code == 200
     body = r.json()["providers"]
-    assert [p["provider"] for p in body] == ["openai", "copilot", "antigravity", "xai", "apikey", "claude_cli"]
+    assert [p["provider"] for p in body] == ["openai", "antigravity", "xai", "apikey", "claude_cli"]
     by_name = {p["provider"]: p for p in body}
     assert "anthropic" not in by_name and "openrouter" not in by_name
     assert by_name["openai"]["known"] is True
     assert by_name["xai"]["login"] == "xai_device"
     assert by_name["apikey"]["login"] == "apikey"
     assert by_name["claude_cli"]["login"] == "local_cli"
-    for name in ("openai", "copilot", "antigravity"):
+    for name in ("openai", "antigravity"):
         assert by_name[name]["login"] == "external"
     for item in body:
         assert isinstance(item["connected"], bool)

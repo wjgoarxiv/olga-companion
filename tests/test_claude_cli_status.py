@@ -117,7 +117,7 @@ def test_a_bad_override_is_refused(tmp_path):
 def test_providers_list_puts_the_cli_last_and_marks_it_local():
     providers = _client().get("/api/providers", headers=_headers()).json()["providers"]
     assert [p["provider"] for p in providers][-1] == "claude_cli"
-    assert [p["provider"] for p in providers][:5] == ["openai", "copilot", "antigravity", "xai", "apikey"]
+    assert [p["provider"] for p in providers][:4] == ["openai", "antigravity", "xai", "apikey"]
     assert providers[-1]["login"] == "local_cli"
     assert [m["id"] for m in providers[-1]["models"]] == ["default", "sonnet", "opus", "haiku"]
 

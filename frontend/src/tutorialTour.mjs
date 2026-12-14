@@ -135,7 +135,8 @@ export function startTutorial(state) {
 
 export function pauseTutorial(state) {
   const current = normalizeTutorialState(state);
-  if (current.status !== 'active') return current;
+  // From the welcome card (idle) too: otherwise "Later" leaves the card on screen.
+  if (current.status !== 'active' && current.status !== 'idle') return current;
   return { ...current, status: 'paused' };
 }
 

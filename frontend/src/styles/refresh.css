@@ -1,0 +1,180 @@
+/* Readability overhaul (2026-12, owner: "가독성 훨씬 좋은, 앱으로 … design tonality 는 유지").
+   Imported last, so it re-tunes the chrome without touching the rules it sits on.
+   Kept: the Terminalcore palette (both themes), square corners, the blue select fill,
+   the chevron step bar, mono numbers and codes.
+   Changed: a larger type scale; light pane heads instead of ink bars; the decorative
+   index chips, corner marks and separators are gone; 1 px quiet compartment rules instead
+   of 2 px blue frames; a toolbar-style title bar; one status line instead of two;
+   flat list navigation in Settings; more air in rows and prose. */
+
+:root {
+  --fs-xs: calc(12px * var(--ui-scale));
+  --fs-s: calc(13px * var(--ui-scale));
+  --fs-m: calc(14px * var(--ui-scale));
+  --fs-l: calc(15px * var(--ui-scale));
+  --fs-xl: calc(18px * var(--ui-scale));
+  --fs-2xl: calc(22px * var(--ui-scale));
+  --tb-h: 48px;
+}
+
+/* ── Regions: sidebars sit on the canvas, the work surfaces on the lighter panel ── */
+.wb-titlebar {
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.wb-activity {
+  background: var(--bg);
+  border-right: 1px solid var(--hairline-soft);
+}
+.wb-explorer {
+  background: var(--bg);
+  border-right: 1px solid var(--hairline-soft);
+}
+.wb-dock { border-left: 1px solid var(--hairline-soft); }
+.wb-panel { border-top: 1px solid var(--hairline-soft); }
+.wb-panel-bar { border-top: 0; background: var(--panel); }
+.wb-explorer-shut,
+.wb-dock-shut,
+.wb-panel-shut { background: var(--bg); border-color: var(--hairline-soft); }
+
+/* Decoration that only added noise: pane index chips, corner marks, pixel separators. */
+.wb-pane-idx,
+.pane-mark,
+.pixel-sep { display: none; }
+.wb-centre-tabs .ui-tablist { padding-left: var(--sp-2); }
+
+/* ── Pane heads: a quiet title row, not an inverse bar ── */
+.wb-pane-head {
+  min-height: 44px;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4);
+  background: var(--clear);
+  color: var(--ink);
+  border-bottom: 1px solid var(--hairline-soft);
+  font-family: var(--font-ui);
+  font-size: var(--fs-m);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.wb-pane-head .ui-iconbutton { color: var(--ink-2); border-color: var(--clear); }
+.wb-pane-head .ui-iconbutton:hover { background: var(--hover); color: var(--ink); border-color: var(--clear); }
+.wb-pane-head :focus-visible { outline-color: var(--focus); }
+
+/* ── Tabs: taller, roomier, on the work surface ── */
+.ui-tablist {
+  background: var(--panel);
+  border-bottom: 1px solid var(--hairline-soft);
+  gap: var(--sp-2);
+}
+.ui-tab {
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-m);
+}
+.wb-centre-tabs .ui-tablist { background: var(--panel); }
+
+/* ── Title bar: a toolbar. Secondary actions are ghost buttons, Run stays the one fill ── */
+.wb-titlebar { gap: var(--sp-3); }
+.wb-btn { font-size: var(--fs-s); padding: 0 var(--sp-3); }
+.wb-title-actions { gap: var(--sp-2); }
+.wb-title-actions .wb-btn:not(.wb-btn-primary) {
+  background: var(--clear);
+  border-color: var(--clear);
+  color: var(--ink-2);
+}
+.wb-title-actions .wb-btn:not(.wb-btn-primary):hover {
+  background: var(--hover);
+  border-color: var(--clear);
+  color: var(--ink);
+}
+.wb-title-actions .wb-btn:not(.wb-btn-primary):disabled {
+  background: var(--clear);
+  border-color: var(--clear);
+}
+.wb-title-actions .ui-iconbutton { color: var(--ink-2); }
+.wb-statusline { font-size: var(--fs-s); color: var(--mute); }
+
+/* The case chip sits inside the bar instead of filling it edge to edge. */
+.wb-titlebar .case-chip {
+  height: 38px;
+  padding: 3px var(--sp-3);
+  background: var(--panel);
+  border-color: var(--hairline-soft);
+}
+.wb-titlebar .case-chip:hover { border-color: var(--hairline); }
+.case-context-label { font-size: var(--fs-xs); font-weight: 600; }
+
+/* ── Step bar: same chevrons, on the canvas, with one quiet rule under it ── */
+.step-bar {
+  background: var(--bg);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.step-name { font-size: var(--fs-s); }
+/* The title bar already carries this line from 1101 px up; below that it stays here. */
+@media (min-width: 1101px) {
+  .stepbar-line { display: none; }
+}
+
+/* ── Notice banner: a soft row, not a second toolbar ── */
+.fluid-banner {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--panel);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.fluid-banner-copy h2 { font-size: var(--fs-m); font-weight: 700; }
+.fluid-banner-copy p { font-size: var(--fs-s); color: var(--ink-2); }
+
+/* ── Explorer rows ── */
+.wb-explorer-filter,
+.wb-explorer-menu { border-top: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); }
+.wb-explorer-filter input { background: var(--panel); border-color: var(--hairline-soft); font-size: var(--fs-s); }
+.wb-explorer-filter input:hover { border-color: var(--hairline); }
+.wb-explorer-name { font-size: var(--fs-m); }
+.wb-explorer-empty { font-size: var(--fs-s); line-height: 1.6; color: var(--ink-2); }
+
+/* ── Settings: a flat section list, not a stack of boxed buttons ── */
+.settings-sections ul { gap: 2px; }
+.settings-sections button {
+  min-height: 40px;
+  background: var(--clear);
+  border-color: var(--clear);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.settings-sections button:hover { background: var(--hover); border-color: var(--clear); color: var(--ink); }
+.settings-sections button[aria-current="page"] { border-color: var(--select); }
+.settings-card { border-color: var(--hairline-soft); padding: var(--sp-4) var(--sp-6) var(--sp-6); }
+
+/* ── Chat composer: a calm field at rest, the focus colour only while typing ── */
+.composer { border-top-color: var(--hairline-soft); }
+.composer textarea { border-width: 1px; border-color: var(--hairline); }
+.composer textarea:focus { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.composer-label { font-size: var(--fs-s); }
+
+/* ── Bottom panel and empty copy ── */
+.wb-panel-empty { font-size: var(--fs-s); color: var(--ink-2); }
+
+/* ── Prose: a touch more leading everywhere text runs past one line ── */
+.fluid-banner-copy p,
+.wb-explorer-empty,
+.wb-panel-empty { line-height: 1.6; }
+
+/* ── Activity bar: room between the view buttons so a click never lands on the neighbour ── */
+.wb-activity { gap: var(--sp-2); }
+
+/* ── Gallery copy: long rules read at a measure, not across the whole pane ── */
+.example-lede,
+.example-rule { max-width: 65ch; }
+
+/* Narrow widths keep the stacked rules of workbench.css; only the frames follow the quieter rule. */
+@media (max-width: 768px) {
+  .wb-activity { border-bottom: 1px solid var(--hairline-soft); }
+  .wb-explorer { border-bottom: 1px solid var(--hairline-soft); }
+  .wb-dock { border-top: 1px solid var(--hairline-soft); }
+  /* Touch widths: every control is a 44px target. */
+  .wb-pane-head .ui-iconbutton,
+  .wb-panel-bar .ui-iconbutton { min-width: 44px; min-height: 44px; }
+  .ui-tab,
+  .chat-head-actions .ui-button { min-height: 44px; }
+  .wb-explorer-filter input { min-height: 44px; }
+}

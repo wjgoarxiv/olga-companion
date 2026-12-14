@@ -111,7 +111,8 @@ export async function fetchHealth(): Promise<Health> {
   return (await jsonOrThrow(await localFetch('/health', { cache: 'no-store' }))) as Health;
 }
 
-export async function fetchProviders(): Promise<ProviderInfo[]> {
-  const body = (await jsonOrThrow(await apiFetch('/api/providers'))) as { providers: ProviderInfo[] };
+/** `fresh` waits for each connected provider's live model list (Settings → AI provider). */
+export async function fetchProviders({ fresh = false }: { fresh?: boolean } = {}): Promise<ProviderInfo[]> {
+  const body = (await jsonOrThrow(await apiFetch(fresh ? '/api/providers?fresh=1' : '/api/providers'))) as { providers: ProviderInfo[] };
   return body.providers;
 }

@@ -261,7 +261,10 @@
     "<<<OLGA OUTPUT",
     "OLGA OUTPUT>>>",
     "`tr[data-row-id=\"${CSS.escape(highlightRowId)}\"] input`",
-    "기본 공기–물 유체표로 수평 배관 사례를 새로 짜주세요: 입구부터 파이프를 거쳐 출구까지."
+    "기본 공기–물 유체표로 수평 배관 사례를 새로 짜주세요: 입구부터 파이프를 거쳐 출구까지.",
+    "button:not([disabled]), textarea, [href]",
+    "/`\\$\\{seconds\\.toFixed\\(2\\)\\} s`/",
+    "/`\\$\\{seconds\\.toFixed\\(1\\)\\} s`/"
   ],
   "reasons": {
     "/`\\$\\{bytes\\} B`/": "byte unit literal in Diagnostics panel size formatter",
@@ -523,6 +526,9 @@
     "<<<OLGA OUTPUT": "opening fence marker the system prompt names (runStopReason.mjs)",
     "OLGA OUTPUT>>>": "closing fence marker the system prompt names (runStopReason.mjs)",
     "`tr[data-row-id=\"${CSS.escape(highlightRowId)}\"] input`": "DOM selector for the row a stopped run names; never shown.",
-    "기본 공기–물 유체표로 수평 배관 사례를 새로 짜주세요: 입구부터 파이프를 거쳐 출구까지.": "EmptyState starter fallback; the shown text comes from empty.starter.newCasePrompt in ko/en."
+    "기본 공기–물 유체표로 수평 배관 사례를 새로 짜주세요: 입구부터 파이프를 거쳐 출구까지.": "EmptyState starter fallback; the shown text comes from empty.starter.newCasePrompt in ko/en.",
+    "button:not([disabled]), textarea, [href]": "focus-trap selector of the Connect preview dialog (CSS, not UI copy)",
+    "/`\\$\\{seconds\\.toFixed\\(2\\)\\} s`/": "seconds unit literal in the Agent Link call timer",
+    "/`\\$\\{seconds\\.toFixed\\(1\\)\\} s`/": "seconds unit literal in the Agent Link call timer"
   }
 }

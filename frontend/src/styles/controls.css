@@ -165,13 +165,13 @@
   white-space: nowrap;
 }
 
-@media (max-width: 760px), (pointer: coarse) {
+/* 768px: the workbench stacks its panes there (workbench.css), so buttons are touch-sized from then on. */
+@media (max-width: 768px), (pointer: coarse) {
   .ui-button { min-height: 44px; }
   .receipt-actions a { min-height: 44px; }
   .operation-status { align-items: stretch; flex-direction: column; }
   .operation-status-action { flex-wrap: wrap; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .ui-button { transition: none; }
   .ui-skeleton-shape > span::after { animation: none; opacity: .7; transform: translateX(178%); }

@@ -6,6 +6,9 @@
   z-index: 1000;
   top: 8px;
   left: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 10px 14px;
   border-radius: var(--r-input);
   background: var(--ink);

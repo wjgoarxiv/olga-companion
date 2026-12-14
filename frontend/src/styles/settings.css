@@ -287,10 +287,14 @@
 .ai-tool-state.is-on { color: var(--pass); font-weight: 600; }
 .ai-tool-row .settings-note { overflow-wrap: anywhere; }
 .ai-tool-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ai-tool-actions button { min-height: 30px; padding: 0 12px; color: var(--ink); background: var(--raised); border: 1px solid var(--hairline); border-radius: var(--r-s); font: 650 var(--fs-xs)/1 var(--font-ui); cursor: pointer; }
+.ai-tool-actions button:hover:not([aria-disabled='true']) { background: var(--hairline-soft); }
+.ai-tool-actions button[aria-disabled='true'] { color: var(--btn-disabled-text); background: var(--btn-disabled-bg); border-color: var(--btn-disabled-border); cursor: default; }
+.ai-tool-actions button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ai-tool-command { display: grid; gap: 4px; margin-top: 8px; }
 .ai-tool-command textarea { width: 100%; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-s); border-radius: var(--r-input); }
 .ai-tool-command small, .ai-tool-done { font-size: var(--fs-s); color: var(--mute); overflow-wrap: anywhere; }
 .ai-tool-error { margin: 8px 0 0; font-size: var(--fs-s); color: var(--fail); overflow-wrap: anywhere; }
-@media (max-width: 760px) { .ai-tool-actions button { min-height: 44px; } }
+@media (max-width: 768px) { .ai-tool-actions button { min-height: 44px; } }
 .ai-tool-done:empty { margin: 0; }
 .ai-tool-detail { display: block; margin-top: 2px; color: var(--mute); }

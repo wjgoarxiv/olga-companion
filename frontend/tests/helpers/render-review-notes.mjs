@@ -28,6 +28,8 @@ import ToastQueue, { pushToast, dismissToast } from ${JSON.stringify(src('ui/Toa
 import { RunSweepStatus, sweepPreviewRunnable as runnable } from ${JSON.stringify(src('RunSweepStatus.tsx'))};
 export const sweepPreviewRunnable = runnable;
 import { AiToolRow } from ${JSON.stringify(src('AiToolsPanel.tsx'))};
+import { AgentLinkView } from ${JSON.stringify(src('AgentLinkPanel.tsx'))};
+import { AgentLinkChipView } from ${JSON.stringify(src('shell/AgentLinkChip.tsx'))};
 import { TutorialResumeChip } from ${JSON.stringify(src('TutorialSpotlight.tsx'))};
 import ClosedApprovals from ${JSON.stringify(src('ClosedApprovals.tsx'))};
 import WorkspaceBar from ${JSON.stringify(src('WorkspaceBar.tsx'))};
@@ -146,9 +148,19 @@ export function renderTrendChartIn(locale, series) {
   return renderToStaticMarkup(createElement(TrendChart, { series, unit: 'bara' }));
 }
 
-export function renderAiToolRow(locale, tool, outcome = null) {
+export function renderAiToolRow(locale, tool, outcome = null, onPreview = undefined) {
   setLocale(locale);
-  return renderToStaticMarkup(createElement(AiToolRow, { tool, outcome, busy: false, onConnect: () => {}, onRemove: () => {} }));
+  return renderToStaticMarkup(createElement(AiToolRow, { tool, outcome, busy: false, onConnect: () => {}, onRemove: () => {}, onPreview }));
+}
+
+export function renderAgentLink(locale, link) {
+  setLocale(locale);
+  return renderToStaticMarkup(createElement(AgentLinkView, { link, onPause: () => {} }));
+}
+
+export function renderAgentLinkChip(locale, link) {
+  setLocale(locale);
+  return renderToStaticMarkup(createElement(AgentLinkChipView, { link, onOpen: () => {} }));
 }
 
 export function renderResumeChip(locale, index, total) {

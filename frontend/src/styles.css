@@ -20,6 +20,8 @@
 @import './styles/results.css';
 @import './styles/run.css';
 @import './styles/settings.css';
+@import './styles/agent-link.css';
 @import './styles/update.css';
 @import './styles/controls.css';
 @import './styles/motion.css';
+@import './styles/refresh.css';

@@ -93,10 +93,12 @@ def resolve_llm_selection(
         or (connected_default[0] if connected_default else default_provider)
     )
     # An UNKNOWN provider (no backend) can't be honoured → fall back to default. But a KNOWN provider
-    # whose live catalog is momentarily empty (copilot reads its models over the network) keeps its
+    # whose live catalog is momentarily empty (a live list read over the network) keeps its
     # identity — else a transient empty catalog silently re-routes the operator's chosen provider to
     # codex, which then 401s and surfaces as a misleading "공급자 응답 실패".
-    if not model_catalog.available_models(provider) and not model_catalog.is_known_provider(provider):
+    # A provider the panel no longer lists (Copilot, dropped 2026-12-08) falls back the same way;
+    # only a pending approval from an older chat still resumes on it (approval_continuation).
+    if provider not in model_catalog.PROVIDER_ORDER:
         provider = default_provider
 
     saved_models = settings.get("provider_models") or {}
@@ -150,10 +152,9 @@ def build_llm_client(
             from . import catalog as model_catalog
 
             # When the live catalog is momentarily empty, `model` and default_model can both be empty;
-            # fall back to an owner-approved copilot model so the client is usable (not an empty model
-            # that the chat API rejects) — keeps the request on copilot instead of dead-ending. The
-            # owner allowlist's first entry (gpt-5.4-mini) is the directed default; never gpt-4o.
-            chosen = model or (model_catalog.default_model("copilot") or "") or model_catalog._COPILOT_ALLOWED_IDS[0]
+            # fall back to the app's Copilot default so the client is usable (not an empty model
+            # that the chat API rejects) — keeps the request on copilot instead of dead-ending.
+            chosen = model or (model_catalog.default_model("copilot") or "") or model_catalog._COPILOT_DEFAULT
             return CopilotPreviewClient(model=chosen)
         if provider == "xai":
             from . import catalog as model_catalog

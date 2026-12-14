@@ -65,8 +65,12 @@ _CODEX_400_TOKENS = ("(400)", "error 400", "http 400", "status=400", "status 400
 
 
 def codex_models_to_try(requested: str) -> tuple[str, ...]:
-    """Retry order for one fallback: the requested model, then catalog order."""
-    return (requested,) + tuple(model for model in SUPPORTED_MODELS if model != requested)
+    """Retry order for one fallback: the requested model, then the account's live list
+    (codex_live_models, when it was read), then the built-in catalog."""
+    from .codex_live_models import list_models
+
+    order = [requested, *(model["id"] for model in list_models(cache_only=True)), *SUPPORTED_MODELS]
+    return tuple(dict.fromkeys(order))
 
 
 def is_codex_model_not_found(exc: BaseException, model: str = "") -> bool:

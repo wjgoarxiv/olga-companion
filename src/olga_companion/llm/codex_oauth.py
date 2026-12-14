@@ -100,18 +100,30 @@ _RUNTIME_AUTH_FAILURE_AT: float | None = None
 
 
 def supported_variants(model: str) -> tuple[str, ...]:
-    return MODEL_VARIANTS.get(model, ())
+    # The account's live list (codex_live_models) speaks for the models it names, so a model
+    # released after this build can be sent; the built-in table covers the rest.
+    from . import codex_live_models
+
+    live = codex_live_models.known(model)
+    return tuple(live["efforts"]) if live else MODEL_VARIANTS.get(model, ())
 
 
 def default_variant(model: str) -> str:
-    return MODEL_DEFAULT_VARIANTS.get(model, DEFAULT_VARIANT)
+    from . import codex_live_models
+
+    live = codex_live_models.known(model)
+    return live["default_effort"] if live else MODEL_DEFAULT_VARIANTS.get(model, DEFAULT_VARIANT)
 
 
 def resolve_variant(model: str, variant: str) -> dict[str, str]:
-    key = (model, variant)
-    if key not in VARIANTS:
+    if variant not in supported_variants(model) or variant not in _VARIANT_PROFILE:
         raise CodexAuthError(f"지원하지 않는 모델/변형입니다: model={model!r} variant={variant!r}")
-    return dict(VARIANTS[key])
+    profile = _VARIANT_PROFILE[variant]
+    return {
+        "reasoning.effort": profile["effort"],
+        "reasoning.summary": profile["summary"],
+        "text.verbosity": profile["verbosity"],
+    }
 
 
 def _mark_runtime_auth_failure() -> None:
