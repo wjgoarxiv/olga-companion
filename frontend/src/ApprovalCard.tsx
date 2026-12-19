@@ -3,6 +3,8 @@ import { resolveApprovalCardLifecycle } from './approvalActionLifecycle';
 import { APPROVAL_EXPIRED_SENTENCE, describeApprovalExpiry } from './approvalExpiry.mjs';
 import DisplayValue from './DisplayValue';
 import PlanSteps from './PlanSteps';
+import ValueChangeList from './ValueChangeList';
+import { readChanges, saveIsShown } from './valueChanges.mjs';
 import { PLAN_ACTION, planError, planOutcome, planStepRows } from './planApproval.mjs';
 import { lifecycleLabelKey, useLocale } from './i18n/index.ts';
 import type { ToolLifecycleState } from './approvalActionLifecycle';
@@ -112,7 +114,7 @@ export default function ApprovalCard({
   const planRows = isPlan ? planStepRows(request.display, result) : [];
   const outcome = isPlan ? planOutcome(result) : null;
   // A plan the server reviewed no step of is never approvable.
-  const planDisplayReady = !isPlan || planRows.length > 0;
+  const planDisplayReady = !isPlan || (planRows.length > 0 && planRows.every((row) => row.shown));
   const isSweep = request.name === 'sweep_execute';
   const isPublish = request.name === 'case_publish';
   const isRun = request.name === 'run_execute';
@@ -145,6 +147,9 @@ export default function ApprovalCard({
     if (typeof record.key !== 'string' || typeof record.value !== 'string') return [];
     return [{ key: record.key, value: record.value, unit: typeof record.unit === 'string' ? record.unit : '' }];
   });
+  const changes = readChanges(reviewed.changes);
+  // A save whose changes or inputs the server did not show is never approvable.
+  const publishDisplayReady = !isPublish || saveIsShown(reviewed.changes, inputGroups.length > 0);
   const hasFields = reviewedFields.length > 0;
   const headKey = `approval.head.${request.name}`;
   const headLabel = t(headKey);
@@ -300,6 +305,8 @@ export default function ApprovalCard({
           ? t('approval.hintPlanNoDisplay')
           : !runDisplayReady
           ? t('approval.hintNoDisplay')
+          : !publishDisplayReady
+          ? t('approval.hintPublishNoDisplay')
           : isPlan ? t('approval.hintPlan')
             : isPublish ? t('approval.hintPublish')
             : isWrite ? t('approval.hintWrite')
@@ -307,6 +314,7 @@ export default function ApprovalCard({
                 : isCancel ? t('approval.hintCancel')
                   : t('approval.hintRun')} {t('approval.hintHuman')}
       </p>
+      <ValueChangeList changes={changes} />
       {inputGroups.length > 0 && (
         <section className="approval-inputs" aria-label={t('approval.inputsTitle')}>
           <p className="approval-inputs-title"><strong>{t('approval.inputsTitle')}</strong><span>{t('approval.inputsNote')}</span></p>
@@ -345,7 +353,7 @@ export default function ApprovalCard({
           </Button>
         ) : (
           <>
-                <Button ref={approveButtonRef} variant="primary" className="approve" onClick={() => { onApprove(request); setVisualResolution('approved'); }} disabled={pending || expiry.expired || cardLifecycle !== 'awaiting-approval' || !runDisplayReady || !planDisplayReady}>
+                <Button ref={approveButtonRef} variant="primary" className="approve" onClick={() => { onApprove(request); setVisualResolution('approved'); }} disabled={pending || expiry.expired || cardLifecycle !== 'awaiting-approval' || !runDisplayReady || !planDisplayReady || !publishDisplayReady}>
                   {isPlan ? t('approval.approvePlan')
                     : isPublish ? t('approval.approvePublish')
                     : isWrite ? t('approval.approveWrite')

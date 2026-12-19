@@ -165,6 +165,7 @@ def api_modify_copy(request: ModifyCopyRequest) -> dict[str, Any]:
             request.key,
             request.value,
             request.label,
+            request.component,
         )
     )
 

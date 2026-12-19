@@ -184,7 +184,10 @@ _TABLE_ALSO: Final = {
 
 def table_path(row: dict[str, Any]) -> str | None:
     """The KEYWORD.KEY an edit-table row changes, or None."""
-    return _TABLE_PATHS.get((row.get("op", {}).get("op"), row.get("field")))
+    op = row.get("op", {})
+    if op.get("op") == "set_case_value":
+        return f"{op['keyword']}.{op['key']}"
+    return _TABLE_PATHS.get((op.get("op"), row.get("field")))
 
 
 def keyword_coverage(path: Path, rows: list[dict[str, Any]]) -> dict[str, list[str]]:

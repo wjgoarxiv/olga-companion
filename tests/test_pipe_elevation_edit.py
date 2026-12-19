@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from test_case_edit_routes import _install, _plan, _publish, _row, _rows, ws  # noqa: F401
 
+from olga_companion import genkey_text
 from olga_companion.case_spec_recovery import recover_case_spec
 from olga_companion.case_transaction_apply import UnsupportedEditError, apply_operation
 from olga_companion.case_transaction_models import SetPipeElevation
@@ -56,7 +57,8 @@ def test_the_outlet_node_follows_the_line_end() -> None:
     across = 200 + math.sqrt(100**2 - 30**2)
     assert _ends(revised)[2] == pytest.approx((across, -30.0))
     outlet = revised[revised.index("TAG=NODE_OUTLET"):]
-    assert f"X={across:.10g} m, Y=-30 m, Z=0 m" in outlet
+    # Written with every digit the value needs (existing-case-edit-accuracy, finding 4: ten lose precision).
+    assert f"X={across:.15g} m, Y=-30 m, Z=0 m" in outlet
 
 
 def test_a_rise_longer_than_the_pipe_is_refused() -> None:
@@ -73,7 +75,7 @@ def test_a_length_elevation_pipe_rewrites_only_its_elevation_number() -> None:
         " PIPE LABEL=P2, LENGTH=1 km, ELEVATION=-5 m, NSEGMENT=1, LSEGMENT=1000 m, DIAMETER=0.2 m\n"
         "ENDNETWORKCOMPONENT\n"
     )
-    assert owner_pipe_elevations(text) == [("FP", "P1", 10.0), ("FP", "P2", -5.0)]
+    assert owner_pipe_elevations(genkey_text.parse(text)) == [("FP", "P1", 10.0), ("FP", "P2", -5.0)]
     revised, diff = apply_owner_pipe_elevation(text, _op("P1", -20.0, "FP"))
     assert revised == text.replace("ELEVATION=10 m", "ELEVATION=-20 m")
     assert (diff.before, diff.after) == (10.0, -20.0)

@@ -79,7 +79,7 @@ def _compare(identity: Identity, old: Values, new: Values, changed: list[dict[st
             changed.append(_row(identity, key=key, before=old.get(key), after=new.get(key)))
 
 
-def diff_texts(before: str, after: str) -> dict[str, Any]:
+def diff_texts(before: str, after: str, limit: int | None = _MAX_ROWS) -> dict[str, Any]:
     a, a_free = _parsed(before)
     b, b_free = _parsed(after)
     changed: list[dict[str, Any]] = []
@@ -104,10 +104,10 @@ def diff_texts(before: str, after: str) -> dict[str, Any]:
     total = len(changed) + len(removed) + len(added)
     return {
         "same": total == 0,
-        "changed": changed[:_MAX_ROWS],
-        "removed": removed[:_MAX_ROWS],
-        "added": added[:_MAX_ROWS],
-        "truncated": any(len(rows) > _MAX_ROWS for rows in (changed, removed, added)),
+        "changed": changed[:limit],
+        "removed": removed[:limit],
+        "added": added[:limit],
+        "truncated": limit is not None and any(len(rows) > limit for rows in (changed, removed, added)),
     }
 
 

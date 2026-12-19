@@ -45,15 +45,39 @@ export function displayUnit(field) {
   return unitOf(field).unit;
 }
 
+/** The unit and scale of one row; a value of a case the app did not make stays in the file's own unit. */
+function rowScale(row) {
+  return row.field === 'value' ? { unit: row.unit, scale: 1 } : unitOf(cellField(row));
+}
+
+export function rowUnit(row) {
+  return rowScale(row).unit;
+}
+
+/** The value as the file writes it, when that says more than the shown value and unit. */
+export function writtenValue(row) {
+  return row.written && row.written !== withUnit(row, formatDisplay(row)) ? row.written : null;
+}
+
+/** Rows whose place, OLGA name or label holds every typed word. */
+export function matchingRows(rows, query, labelOf) {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return rows;
+  return rows.filter((row) => {
+    const text = `${row.target} ${labelOf(row)} ${row.keyword ?? ''}`.toLocaleLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
 /** A shown value with its unit; a unitless value (PID gain) stays bare. */
 export function withUnit(row, shown) {
-  const unit = displayUnit(cellField(row));
+  const unit = rowUnit(row);
   return unit ? `${shown} ${unit}` : shown;
 }
 
 /** " (bar)" for a cell label, or nothing when the value has no unit. */
 export function unitInBrackets(row) {
-  const unit = displayUnit(cellField(row));
+  const unit = rowUnit(row);
   return unit ? ` (${unit})` : '';
 }
 
@@ -61,7 +85,7 @@ export function unitInBrackets(row) {
     null when the case leaves the value out and nothing is derived (MAXDT). */
 export function displayValue(row) {
   if (row.value === null || row.value === undefined) return null;
-  return Number((row.value * unitOf(cellField(row)).scale).toPrecision(12));
+  return Number((row.value * rowScale(row).scale).toPrecision(12));
 }
 
 export function formatDisplay(row) {
@@ -154,6 +178,11 @@ export function planWarningCount(plan) {
   const total = plan?.validation?.warning_count;
   const listed = planWarnings(plan).length;
   return Number.isInteger(total) && total > listed ? total : listed;
+}
+
+/** Errors the source case already had; the edit did not add them. */
+export function planExisting(plan) {
+  return (plan?.validation?.existing ?? []).filter((line) => typeof line === 'string' && line);
 }
 
 /** Readable reasons from a plan the server could not make publishable. */

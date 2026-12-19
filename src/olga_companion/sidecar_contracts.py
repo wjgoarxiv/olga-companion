@@ -63,6 +63,7 @@ class ModifyCopyRequest(BaseModel):
     key: str = Field(min_length=1)
     value: str = Field(min_length=1)
     label: str | None = None
+    component: str | None = None
 
 
 class GenkeyTopologyRequest(BaseModel):

@@ -152,7 +152,8 @@ def test_partial_series_edit_shows_every_point(tmp_path: Path) -> None:
     (tmp_path / "fluid.tab").write_text('PVTTABLE LABEL="TEST_FLUID"\n', encoding="utf-8")
     updated = plan_case_edits(
         raw,
-        [{"op": "set_source_massflow", "label": "FEED", "mass_flow_kg_s": 3}],
+        # existing-case-edit-accuracy, finding 6: what happens to the series must be stated.
+        [{"op": "set_source_massflow", "label": "FEED", "mass_flow_kg_s": 3, "series": "set_all"}],
         expected_hash=case_spec_hash(raw),
         workspace_root=tmp_path,
     )

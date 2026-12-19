@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path, PureWindowsPath
 from typing import Any
 
-from .. import case_spec_recovery, case_transactions, genkey_static, pvt_range, runner, sweep_selection, workspace
+from .. import case_spec_recovery, case_transactions, genkey_static, genkey_text, pvt_range, runner, sweep_selection, workspace
 from ..case_spec import CaseSpec
 from ..case_spec_recovery import UnsupportedSourceError
 from ..case_spec_types import AmbientThermal, ClosedNode, JunctionNode, SinkNode, SourceNode
@@ -407,7 +408,7 @@ def _plan_display(
             row["fields"] = _generate_tab_display(step["args"], paths, locale)["fields"]
         elif kind == "case_publish":
             row["fields"] = [_field("file", pinned["payload"]["destination_rel"])]
-            row["inputs"] = _case_publish_display(step["args"], locale=locale)["inputs"]
+            row |= _case_publish_display(step["args"], locale=locale)
         elif pinned["bind"] is not None:
             row["fields"] = [_field("timeout", pinned["timeout_s"], "s")]
             row["bound_to"] = pinned["bind"]["source_from_step"]
@@ -435,10 +436,18 @@ def _case_publish_display(args: dict[str, Any], locale: str = "ko") -> dict[str,
     ):
         raise ToolError("The pending case publication no longer matches its reviewed transaction.")
     try:
-        spec = case_spec_recovery.recover_case_spec(stored.compiled)
+        changes = case_transactions.reviewed_changes(stored)
+    except (OSError, genkey_text.GenkeyTextError) as exc:
+        raise ToolError(f"The changes of this case cannot be shown, so it cannot be approved. {exc}") from exc
+    # An edit always states its changes, even an empty list: the card then refuses to be approved.
+    display: dict[str, Any] = {"changes": [asdict(change) for change in changes]} if stored.source is not None else {}
+    try:
+        display["inputs"] = reviewed_inputs(case_spec_recovery.recover_case_spec(stored.compiled), locale=locale)
     except UnsupportedSourceError as exc:
-        raise ToolError(str(exc)) from exc
-    return {"inputs": reviewed_inputs(spec, locale=locale)}
+        # A copy of a case the app did not compile has no typed inputs; its changes are what is approved.
+        if not changes:
+            raise ToolError(str(exc)) from exc
+    return display
 
 
 def build(

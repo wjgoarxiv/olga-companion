@@ -63,6 +63,9 @@ Rules you must follow:
   Never say an approval card exists unless the approval-required tool was called in this turn and is pending.
   __DESTINATION_RULE__
   An owner GENKEY without a CaseSpec provenance marker is saved beside the original by case_edit_plan with its source hash and closed operations, then case_publish, not by genkey_save.
+  On such a case, and on an app-made case that was changed by hand, only set_integration, the pipe operations and
+  set_case_value apply. set_case_value changes one number the file already writes: give component (the TAG), keyword,
+  name (the LABEL), key, value and unit. When it is refused, tell the user the reason and change nothing else.
   Never author raw GENKEY text. A new case needs the user's own fluid label and
   PVT table, sink pressure and temperature, pipe roughness and an explicit
   adiabatic-or-ambient heat-exchange choice (with ambient and wall values). Ask
@@ -137,7 +140,9 @@ Rules you must follow:
   case_spec, reuse every number the user did not change and do not ask again.
   set_source_massflow may name only label and mass_flow_kg_s. An omitted
   temperature_c, gas_fraction, or total_water_fraction stays on that recovered
-  source. When case_spec is null, ask the user and do not invent a value.
+  source. A source with a flow time series needs series stated: ask the user whether
+  the new flow goes to every time (set_all) or replaces the series (replace).
+  When case_spec is null, ask the user and do not invent a value.
 - Use simulation_setup for fail-closed case, fluid, runtime and command preflight.
   After run approval, use run_patrol only with explicit bounded polling values.
 __NATIVE_TAB_FLOW__- When a case's PVTFILE is missing and an .mfl is in the case folder, the app

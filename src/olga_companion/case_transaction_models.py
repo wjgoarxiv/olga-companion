@@ -7,6 +7,7 @@ from typing import Annotated, Final, Literal, TypeAlias
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 
+from .case_changes import ValueChange
 from .case_spec_types import (
     ClosedCaseModel,
     Conductivity,
@@ -16,6 +17,7 @@ from .case_spec_types import (
     IntegralSeconds,
     Density,
     EndTime,
+    ExistingName,
     HeatCapacity,
     HeatTransferCoefficient,
     WallThickness,
@@ -92,8 +94,8 @@ THERMAL_VALUE_FIELDS: Final = (
 
 class SetPipeGeometry(ClosedCaseModel):
     op: Literal["set_pipe_geometry"]
-    flowpath: Label
-    pipe: Label
+    flowpath: ExistingName
+    pipe: ExistingName
     diameter_m: PositiveDiameter | None = None
     elevation_offset_m: Annotated[
         float | None,
@@ -111,8 +113,8 @@ class SetPipeLength(ClosedCaseModel):
     """New length of one pipe; its sections scale with it and later pipes move with its end."""
 
     op: Literal["set_pipe_length"]
-    flowpath: Label
-    pipe: Label
+    flowpath: ExistingName
+    pipe: ExistingName
     length_m: PipeLength
 
 
@@ -120,8 +122,8 @@ class SetPipeElevation(ClosedCaseModel):
     """How far one pipe rises (+) or falls (-) from start to end; its length stays the same."""
 
     op: Literal["set_pipe_elevation"]
-    flowpath: Label
-    pipe: Label
+    flowpath: ExistingName
+    pipe: ExistingName
     elevation_m: Annotated[float, Field(strict=True, ge=-10_000_000.0, le=10_000_000.0, allow_inf_nan=False)]
 
 
@@ -146,8 +148,8 @@ class SetBoundaryTemperature(ClosedCaseModel):
 
 class SetPipeRoughness(ClosedCaseModel):
     op: Literal["set_pipe_roughness"]
-    flowpath: Label
-    pipe: Label
+    flowpath: ExistingName
+    pipe: ExistingName
     roughness_m: Roughness
 
 
@@ -189,6 +191,9 @@ class SetSourceMassflow(ClosedCaseModel):
     temperature_c: TemperatureC | None = None
     gas_fraction: PhaseFraction | None = None
     total_water_fraction: PhaseFraction | None = None
+    # A source with a time series needs this stated: "set_all" writes the value at every time,
+    # "replace" drops the series for one constant flow.
+    series: Literal["set_all", "replace"] | None = None
 
 
 class SetValveOpening(ClosedCaseModel):
@@ -217,6 +222,19 @@ class SetControllerValue(ClosedCaseModel):
         return self
 
 
+class SetCaseValue(ClosedCaseModel):
+    """One number that a case the app did not compile already writes, in `unit` as the file reads it.
+    `owner_case_values` lists the keywords and keys it accepts."""
+
+    op: Literal["set_case_value"]
+    component: ExistingName | None = None
+    keyword: ExistingName
+    name: ExistingName | None = None
+    key: ExistingName
+    value: Annotated[float, Field(strict=True, allow_inf_nan=False)]
+    unit: Annotated[str, Field(max_length=16)] | None = None
+
+
 EditOperation: TypeAlias = Annotated[
     SetIntegration
     | SetTimeStep
@@ -234,7 +252,8 @@ EditOperation: TypeAlias = Annotated[
     | RenameNode
     | SetSourceMassflow
     | SetValveOpening
-    | SetControllerValue,
+    | SetControllerValue
+    | SetCaseValue,
     Field(discriminator="op"),
 ]
 _OPERATION_ADAPTER: TypeAdapter[EditOperation] = TypeAdapter(EditOperation)
@@ -280,6 +299,8 @@ class ValidationReceipt:
     diagnostics: tuple[str, ...]
     warnings: tuple[str, ...] = ()
     warning_count: int = 0
+    # Errors the source case already had before the edit; `clean` means the edit added none.
+    existing: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,6 +326,8 @@ class TransactionPlan:
     rollback: RollbackReceipt
     publishable: Literal[True] = True
     source_mutated: Literal[False] = False
+    # Every value that differs between the source and the copy, read from the two texts.
+    changes: tuple[ValueChange, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

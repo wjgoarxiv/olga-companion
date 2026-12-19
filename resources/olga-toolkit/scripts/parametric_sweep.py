@@ -69,17 +69,10 @@ def parse_sweep_spec(spec: str) -> dict:
     else:
         values_part = right
 
-    raw_values = [v.strip() for v in values_part.split(',')]
-    if not raw_values or any(v == '' for v in raw_values):
+    # Kept as typed: a float would turn 5 into 5.0 and could drop digits.
+    values = [v.strip() for v in values_part.split(',')]
+    if any(v == '' for v in values):
         raise ValueError(f"Invalid sweep spec (empty values): {spec!r}")
-
-    # Try to parse each value as float, fall back to str
-    values = []
-    for v in raw_values:
-        try:
-            values.append(float(v))
-        except ValueError:
-            values.append(v)
 
     return {'keyword': keyword, 'key': key, 'values': values, 'label': label}
 

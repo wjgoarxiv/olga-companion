@@ -15,7 +15,7 @@ from typing import Final, NoReturn
 from . import case_publish_journal
 from .sidecar_save_as_fsync import fsync_directory
 from .case_companion import CompanionVerificationError, verify_pvt_companion
-from .case_compiler import LEGACY_PROVENANCE_MARKER, PROVENANCE_MARKER
+from .case_compiler import LEGACY_PROVENANCE_MARKER, PROVENANCE_MARKER, PROVENANCE_MARKER_V3
 from .case_publish_types import (
     PublishJournalRecord,
     PublishOutcomeUncertainError,
@@ -26,6 +26,7 @@ from .case_publish_types import (
 )
 
 _LOCK: Final = threading.Lock()
+_COMPILED: Final = (PROVENANCE_MARKER.encode("utf-8"), PROVENANCE_MARKER_V3.encode("utf-8"))
 _PVT_FILE: Final = re.compile(rb'^FILES PVTFILE="([^"\r\n]+)"$', re.MULTILINE)
 _BRANCH_FLUID: Final = re.compile(rb'^ BRANCH FLUID="([^"\r\n]+)"$', re.MULTILINE)
 _DEVICE_NAME: Final = re.compile(r"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", re.IGNORECASE)
@@ -59,7 +60,7 @@ def require_destination_companion(
     """
     if compiled.startswith(LEGACY_PROVENANCE_MARKER.encode("utf-8")):
         _refuse("legacy_compile", "This artifact came from CaseSpec v1 and was never solver-valid.")
-    if not compiled.startswith(PROVENANCE_MARKER.encode("utf-8")):
+    if not compiled.startswith(_COMPILED):
         return
     pvt, fluid = _PVT_FILE.search(compiled), _BRANCH_FLUID.search(compiled)
     if pvt is None or fluid is None:
@@ -85,10 +86,7 @@ def _reserved_filename(name: str) -> bool:
 
 def owner_reviewed_copy(compiled: bytes) -> bool:
     """True for a direct GENKEY copy, which is not a CaseSpec compiler artifact."""
-    if compiled.startswith((
-        PROVENANCE_MARKER.encode("utf-8"),
-        LEGACY_PROVENANCE_MARKER.encode("utf-8"),
-    )):
+    if compiled.startswith((*_COMPILED, LEGACY_PROVENANCE_MARKER.encode("utf-8"))):
         return False
     return b"INTEGRATION" in compiled
 
@@ -189,7 +187,9 @@ def _validate_files(transaction: PublishTransactionSnapshot, workspace_root: Pat
     return compiled
 
 
-def _receipt(request: PublishRequest, transaction: PublishTransactionSnapshot) -> PublishReceipt:
+def _receipt(
+    request: PublishRequest, transaction: PublishTransactionSnapshot, published_hash: str
+) -> PublishReceipt:
     canonical = json.dumps(
         request.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
@@ -198,7 +198,7 @@ def _receipt(request: PublishRequest, transaction: PublishTransactionSnapshot) -
         transaction_id=request.transaction_id,
         source_hash=request.source_hash,
         compiled_hash=request.compiled_hash,
-        published_hash=request.compiled_hash,
+        published_hash=published_hash,
         backup_hash=transaction.backup_hash,
         destination_rel=request.destination_rel,
         context_generation=request.context_generation,
@@ -288,7 +288,14 @@ def publish_case(
                         request.transaction_id
                     ) from exc
                 _refuse("stale_source", "Source changed during atomic publication.")
-        receipt = _receipt(request, transaction)
+        # The receipt carries the hash of the file as it is on disk now, not the one that was meant.
+        try:
+            published_hash = _sha256(destination)
+        except OSError as exc:
+            raise PublishOutcomeUncertainError(request.transaction_id) from exc
+        if published_hash != request.compiled_hash:
+            raise PublishOutcomeUncertainError(request.transaction_id)
+        receipt = _receipt(request, transaction, published_hash)
         try:
             case_publish_journal.commit(
                 PublishJournalRecord(state="completed", request=request, receipt=receipt)

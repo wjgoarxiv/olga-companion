@@ -109,9 +109,23 @@ _VALVE_LINK = re.compile(
 )
 
 
+_NO_MARKER = "provenance marker is absent"
+_OLD_COMPILE = "it was compiled by CaseSpec v1"
+
+
 @dataclass(frozen=True, slots=True)
 class UnsupportedSourceError(ValueError):
     reason: str
+
+    @property
+    def marked(self) -> bool:
+        """The file says the app compiled it, but it no longer reads back as that compile."""
+        return self.reason != _NO_MARKER
+
+    @property
+    def rebuild(self) -> bool:
+        """A CaseSpec v1 compile: it never ran, so no edit of it is offered."""
+        return self.reason.startswith(_OLD_COMPILE)
 
     @override
     def __str__(self) -> str:
@@ -584,16 +598,18 @@ def recover_case_spec(source: Path) -> CaseSpec:
     """Recover only when re-rendering proves byte-for-byte compiler ownership."""
     try:
         content = source.read_bytes()
-        text = content.decode("utf-8")
+        # A case in another encoding is still a case without the marker, not an unreadable one; a marked
+        # case with a replaced character fails the byte-exact check below.
+        text = content.decode("utf-8", errors="replace")
         lines = text.splitlines()
         if lines and lines[0] == LEGACY_PROVENANCE_MARKER:
             raise UnsupportedSourceError(
-                "it was compiled by CaseSpec v1, which had no fluid label, boundary "
+                f"{_OLD_COMPILE}, which had no fluid label, boundary "
                 "temperature or heat-exchange inputs and was never solver-valid; "
                 "rebuild it as CaseSpec v2 with those inputs stated by the user"
             )
         if not lines or lines[0] not in {PROVENANCE_MARKER, PROVENANCE_MARKER_V3}:
-            raise UnsupportedSourceError("provenance marker is absent")
+            raise UnsupportedSourceError(_NO_MARKER)
         version = "3" if lines[0] == PROVENANCE_MARKER_V3 else "2"
         pvt, integration, outputs = _globals(lines)
         fluid_label, thermal, steady_off = _fluid_and_thermal(lines)

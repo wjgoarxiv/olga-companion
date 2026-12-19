@@ -18,6 +18,7 @@ from .tool_validation import MAX_RESULT_BYTES, PathBindings, ToolError
 
 
 _DIFF_LINE = 160
+_MAX_CHANGES = 40
 
 
 def _diff_head(lines: tuple[str, ...] | list[str], limit: int = 16) -> tuple[list[str], bool]:
@@ -110,6 +111,14 @@ def _success(
             }
             for item in result.semantic_diff
         ],
+        # Every value that differs, read from the two texts, with the units the file writes.
+        "changes": [
+            {"target": item.target[:128], "key": item.key[:32],
+             "before": None if item.before is None else item.before[:120],
+             "after": None if item.after is None else item.after[:120]}
+            for item in result.changes[:_MAX_CHANGES]
+        ],
+        "change_count": len(result.changes),
         "text_diff": _shown_diff(head),
         "diff_truncated": head_cut or any(len(line) > 160 for line in head),
         "backup": asdict(result.backup),
@@ -120,6 +129,8 @@ def _success(
             "diagnostics": [item[:128] for item in result.validation.diagnostics[:8]],
             "warnings": [item[:128] for item in result.validation.warnings[:8]],
             "warning_count": max(result.validation.warning_count, len(result.validation.warnings)),
+            "existing": [item[:128] for item in result.validation.existing[:8]],
+            "existing_count": len(result.validation.existing),
         },
         "rollback": asdict(result.rollback),
     }

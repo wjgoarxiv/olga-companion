@@ -80,7 +80,8 @@ def test_massflow_only_keeps_a_series_shape(tmp_path: Path) -> None:
 
     updated = plan_case_edits_from_source(
         source,
-        [{"op": "set_source_massflow", "label": "FEED", "mass_flow_kg_s": 3.0}],
+        # existing-case-edit-accuracy, finding 6: what happens to the series must be stated.
+        [{"op": "set_source_massflow", "label": "FEED", "mass_flow_kg_s": 3.0, "series": "set_all"}],
         expected_hash=__import__("hashlib").sha256(source.read_bytes()).hexdigest(),
         workspace_root=tmp_path,
     )

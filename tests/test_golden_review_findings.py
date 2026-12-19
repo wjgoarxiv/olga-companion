@@ -8,7 +8,7 @@ from copy import deepcopy
 import pytest
 
 from olga_companion import case_compiler, case_spec
-from olga_companion.case_transactions import _render_end_time
+from olga_companion.owner_end_time import _render as _render_end_time
 from olga_companion.patrol_sanitization import safe_diagnostic_text
 from olga_companion.result_series_view import apply_series_view
 from olga_companion.run_companions import companion_references

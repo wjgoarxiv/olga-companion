@@ -39,7 +39,9 @@ They read and write files in the folder this session started in.
    (`fluids_make_tab`), import measured properties (`fluids_import_tab`), or start from the
    generic air-water table (`fluids_starter_tab`).
 3. Case: plan an edit (`case_edit_plan`), review the draft, then publish it as a new case
-   (`case_publish`). A new case from a template is `genkey_save`.
+   (`case_publish`). A new case from a template is `genkey_save`. In a case the app did not make,
+   the operation `set_case_value` changes one number the file already writes; `genkey_modify`
+   needs the value with its unit, and `label` and `component` when a name is written twice.
 4. Run: `run_preview` checks the case and returns a selection; `run_execute` starts that exact
    run; `run_status` follows it. Give both calls the same `source` and `timeout_s` (or leave
    `timeout_s` out of both): the selection covers them, and a different value is refused.

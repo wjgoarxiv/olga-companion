@@ -40,6 +40,15 @@ _SEMANTIC_DIFF: Final = _object(
     },
     ["path", "before", "after"],
 )
+_CHANGE: Final = _object(
+    {
+        "target": {"type": "string", "maxLength": 128},
+        "key": {"type": "string", "maxLength": 32},
+        "before": {"type": ["string", "null"], "maxLength": 120},
+        "after": {"type": ["string", "null"], "maxLength": 120},
+    },
+    ["target", "key", "before", "after"],
+)
 _VALIDATION: Final = _object(
     {
         "clean": {"type": "boolean"},
@@ -61,6 +70,13 @@ _VALIDATION: Final = _object(
             "minimum": 0,
             "description": "How many warnings the validator found; more than the warnings listed when it found over eight.",
         },
+        "existing": {
+            "type": "array",
+            "items": {"type": "string", "maxLength": 512},
+            "maxItems": 20,
+            "description": "Errors the source case already had; the edit did not add them. Tell the user each one.",
+        },
+        "existing_count": {"type": "integer", "minimum": 0},
     },
     ["clean", "parser_clean", "validator_clean", "diagnostics"],
 )
@@ -73,7 +89,14 @@ _EDIT_PROPERTIES: Final = {
     "context_generation": {"type": "integer", "minimum": 0},
     "source_kind": {"type": "string", "enum": ["case_spec", "source"]},
     "snapshots": {"type": "array", "items": _SNAPSHOT, "minItems": 1, "maxItems": 21},
-    "semantic_diff": {"type": "array", "items": _SEMANTIC_DIFF, "maxItems": 20},
+    "semantic_diff": {"type": "array", "items": _SEMANTIC_DIFF, "maxItems": 200},
+    "changes": {
+        "type": "array",
+        "items": _CHANGE,
+        "maxItems": 40,
+        "description": "Every value that differs in the copy, linked ones too; change_count is the whole number.",
+    },
+    "change_count": {"type": "integer", "minimum": 0},
     "text_diff": {
         "type": "array",
         "items": {"type": "string", "maxLength": 240},

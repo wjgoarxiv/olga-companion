@@ -20,7 +20,7 @@ export function useRunViewState() {
   const [starting, setStarting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [sweepParameter, setSweepParameter] = useState('INTEGRATION.ENDTIME');
-  const [sweepValues, setSweepValues] = useState('3600,7200');
+  const [sweepValues, setSweepValues] = useState('3600 s,7200 s');
   const [sweepPreview, setSweepPreview] = useState<session.SweepStatus | null>(null);
   const [sweepId, setSweepId] = useState<string | null>(null);
   const [sweepStatus, setSweepStatus] = useState<session.SweepStatus | null>(null);

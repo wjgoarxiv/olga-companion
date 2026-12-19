@@ -119,6 +119,7 @@ _CORE_PARAMETER_SCHEMAS: Final = {
             "key": _TOKEN,
             "value": {"type": "string", "minLength": 1, "maxLength": 4096},
             "label": _TOKEN,
+            "component": _TOKEN,
         },
         ["keyword", "key", "value"],
     ),

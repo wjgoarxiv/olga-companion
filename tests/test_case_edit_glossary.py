@@ -28,7 +28,8 @@ def test_an_owner_case_row_names_its_keyword_too(ws: Path) -> None:  # noqa: F81
     case = ws / "owner.genkey"
     case.write_text("INTEGRATION ENDTIME=600 s, DTSTART=0.1 s\n", encoding="utf-8")
     rows = _rows(case)["rows"]
-    assert [row["keyword"] for row in rows] == ["INTEGRATION.ENDTIME"]
+    # existing-case-edit-accuracy, finding 9: the other numbers such a case writes are offered too.
+    assert [row["keyword"] for row in rows] == ["INTEGRATION.ENDTIME", "INTEGRATION.DTSTART"]
 
 
 def test_the_pid_and_source_keys_explain_themselves_from_the_olga_key_list() -> None:

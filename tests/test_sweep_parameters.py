@@ -63,17 +63,20 @@ def test_parameter_catalog_route_reads_contained_case(
     )
 
     assert response.status_code == 200
+    # existing-case-edit-accuracy, finding 4: the current value and its unit are shown.
     assert response.json() == {
         "parameters": [
             {
                 "path": "INTEGRATION.ENDTIME",
                 "keyword": "INTEGRATION",
                 "key": "ENDTIME",
+                "current": "900 s",
             },
             {
                 "path": "INTEGRATION.MAXDT",
                 "keyword": "INTEGRATION",
                 "key": "MAXDT",
+                "current": "0.1 s",
             },
         ],
         "ambiguous": [],

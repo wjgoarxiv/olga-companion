@@ -5,29 +5,34 @@ from __future__ import annotations
 import difflib
 import hashlib
 import json
-import math
 import re
 import secrets
 import tempfile
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing_extensions import override
 from pydantic import ValidationError
 
+from . import genkey_text
+from .case_changes import ChangeProofError, ValueChange, changed_values, listed_changes
+from .case_linked_values import carry_positions, same_as_written, with_written_intervals
 from .case_companion import CompanionVerificationError, verify_pvt_companion
 from .case_compiler import CaseCompileError, compile_case_spec, render_case_spec
-from .case_compiler_toolkit import validator_count, validator_lines, validator_warnings
+from .case_compiler_toolkit import validator_count, validator_errors, validator_warnings
 from .case_spec import CaseSpec, normalize_case_spec
 from .case_spec_recovery import UnsupportedSourceError, recover_case_spec
 from .case_spec_validation import JsonValue
 from .case_transaction_apply import UnknownTargetError, UnsupportedEditError, apply_operation
 from .case_transaction_models import (
+    SetCaseValue,
     SetIntegration,
     SetPipeElevation,
     SetPipeGeometry,
     SetPipeLength,
     SetPipeRoughness,
+    SetPipeSections,
     BackupReceipt,
     RollbackReceipt,
     SemanticDiff,
@@ -39,19 +44,15 @@ from .case_transaction_models import (
     ValidationReceipt,
     parse_operation,
 )
+from .owner_edit_proof import prove_owner_edit
+from .owner_case_values import apply_owner_case_value
+from .owner_end_time import apply_owner_end_time
 from .owner_pipe_length import OwnerEditError, apply_owner_pipe_length
 from .owner_pipe_elevation import apply_owner_pipe_elevation
 from .owner_pipe_values import apply_owner_pipe_value
 from .case_transaction_store import PublishTransaction, load_transaction, persist_transaction
 
 _HASH = re.compile(r"[0-9a-f]{64}")
-_SECOND_UNITS = frozenset({"s", "sec", "secs", "second", "seconds"})
-_ENDTIME = re.compile(
-    r"(?i:(?<![A-Za-z0-9_])ENDTIME\s*=\s*)"
-    r"(?P<number>[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
-    r"(?P<gap>\s*)"
-    r"(?P<unit>[A-Za-z][A-Za-z0-9_./+-]*)?"
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +135,17 @@ def _failure(
     )
 
 
+def _compiles_to(spec: CaseSpec, content: bytes) -> bool:
+    """True when the compiled bytes, read again, hold the reviewed values and nothing else."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "compiled.genkey"
+        path.write_bytes(content)
+        try:
+            return same_as_written(recover_case_spec(path), spec)
+        except UnsupportedSourceError:
+            return False
+
+
 def plan_case_edits(
     base_spec: Mapping[str, JsonValue] | CaseSpec,
     operations: Sequence[Mapping[str, JsonValue]],
@@ -186,7 +198,8 @@ def plan_case_edits(
         else _snapshot(base, 0, None)
     ]
     semantic_diff: list[SemanticDiff] = []
-    working = base
+    # An existing file states its output intervals; a draft may still let them follow the end time.
+    working = with_written_intervals(base) if source is not None else base
     for index, raw in enumerate(operations):
         try:
             operation = parse_operation(dict(raw))
@@ -194,12 +207,16 @@ def plan_case_edits(
             evidence = json.dumps(raw, ensure_ascii=False, sort_keys=True)
             return _failure(transaction_id, actual_hash, snapshots, index, "unsupported_operation", _grammar_message(exc), evidence)
         try:
-            working, change = apply_operation(working, operation)
+            previous = working
+            working, change = apply_operation(previous, operation)
+            linked: tuple[SemanticDiff, ...] = ()
+            if isinstance(operation, SetPipeSections):
+                working, linked = carry_positions(previous, working, operation)
         except UnknownTargetError as exc:
             return _failure(transaction_id, actual_hash, snapshots, index, "unknown_target", str(exc), operation.model_dump_json())
         except UnsupportedEditError as exc:
             return _failure(transaction_id, actual_hash, snapshots, index, "unsupported_operation", str(exc), operation.model_dump_json())
-        semantic_diff.append(change)
+        semantic_diff += [change, *linked]
         snapshots.append(_snapshot(working, index + 1, snapshots[-1].spec_hash))
     try:
         final = normalize_case_spec(working.model_dump(mode="json", by_alias=True))
@@ -217,7 +234,13 @@ def plan_case_edits(
         return _failure(transaction_id, actual_hash, snapshots, len(operations), "compile_validation_failed", str(exc), type(exc).__name__)
     if source is not None and hashlib.sha256(source.read_bytes()).hexdigest() != actual_hash:
         raise StaleSourceError(actual_hash, hashlib.sha256(source.read_bytes()).hexdigest())
-    before_text = render_case_spec(base).decode("utf-8").splitlines()
+    if source is not None and not _compiles_to(final, compiled.compiled_bytes):
+        return _failure(
+            transaction_id, actual_hash, snapshots, len(operations), "unproven_change",
+            "The compiled case does not read back as the reviewed values.", "",
+        )
+    base_text = render_case_spec(base).decode("utf-8")
+    before_text = base_text.splitlines()
     after_text = compiled.text.splitlines()
     text_diff = tuple(difflib.unified_diff(before_text, after_text, fromfile="source", tofile="working", lineterm=""))
     working_hash = case_spec_hash(final)
@@ -238,6 +261,7 @@ def plan_case_edits(
         working_hash, compiled.sha256, compiled.compiled_bytes, tuple(snapshots),
         tuple(semantic_diff), text_diff, BackupReceipt(True, backup_hash), validation,
         RollbackReceipt(True, backup_hash, True),
+        changes=listed_changes(base_text, compiled.text) if source is not None else (),
     )
     _ = persist_transaction(
         plan, source=source, backup_bytes=backup_bytes,
@@ -253,6 +277,18 @@ def plan_case_edits(
     return plan
 
 
+def reviewed_changes(stored: PublishTransaction) -> tuple[ValueChange, ...]:
+    """Every value that differs between the reviewed source and the copy, read from the two stored
+    files; a new case has no source and so no changes."""
+    if stored.source is None:
+        return ()
+    before, after = (genkey_text.decode(path.read_bytes())[0] for path in (stored.backup, stored.compiled))
+    try:
+        return changed_values(before, after)
+    except ChangeProofError:
+        return listed_changes(before, after)
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -261,87 +297,45 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _integration_regions(text: str) -> list[tuple[int, int]]:
-    regions: list[tuple[int, int]] = []
-    offset = 0
-    lines = text.splitlines(keepends=True)
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        stripped = line.strip()
-        token = ""
-        if stripped and not stripped.startswith("!"):
-            token = stripped.split(None, 1)[0].rstrip(",").upper()
-        if token != "INTEGRATION":
-            offset += len(line)
-            index += 1
-            continue
-        start = offset
-        raw = line
-        offset += len(line)
-        index += 1
-        while raw.rstrip("\r\n").endswith("\\") and index < len(lines):
-            raw = lines[index]
-            offset += len(raw)
-            index += 1
-        regions.append((start, offset))
-    return regions
+@dataclass(frozen=True, slots=True)
+class ValidatorFindings:
+    """What the validator says about one case. `errors` are whole `[RULE] message` lines."""
+
+    errors: tuple[str, ...]
+    warnings: tuple[str, ...]
+    warning_count: int
+    locations: tuple[str, ...] = ()
+    finished: bool = True
+
+    def added_to(self, before: ValidatorFindings) -> tuple[str, ...]:
+        """The errors `before` does not have, compared by rule, location and count."""
+        known = Counter(key for key, _ in before._keyed())
+        added: list[str] = []
+        for key, line in self._keyed():
+            if known[key]:
+                known[key] -= 1
+            else:
+                added.append(line)
+        return tuple(added)
+
+    def _keyed(self) -> list[tuple[tuple[str, str], str]]:
+        locations = self.locations or ("",) * len(self.errors)
+        return [((line.split("]", 1)[0], place), line) for line, place in zip(self.errors, locations, strict=True)]
 
 
-def _endtime_matches(text: str) -> list[re.Match[str]]:
-    matches: list[re.Match[str]] = []
-    for start, end in _integration_regions(text):
-        matches.extend(_ENDTIME.finditer(text, start, end))
-    return matches
-
-
-def _render_end_time(original: str, value: float) -> str | None:
-    """Rewrite only the numeric token, keeping the original shape when it holds the exact value."""
-    if not math.isfinite(value):
-        return None
-    body = original.lstrip("+-")
-    if value.is_integer() and re.fullmatch(r"\d+", body):
-        return str(int(value))
-    matched = re.fullmatch(r"\d+\.(\d+)", body)
-    if matched is not None:
-        shaped = f"{value:.{len(matched.group(1))}f}"
-        if float(shaped) == value:
-            return shaped
-    if value.is_integer():
-        return str(int(value))
-    return repr(value)
-
-
-def _apply_owner_operation(text: str, operation: SetIntegration) -> tuple[str, SemanticDiff] | str:
-    matches = _endtime_matches(text)
-    if len(matches) != 1:
-        return "unknown_target"
-    match = matches[0]
-    unit = match.group("unit")
-    if unit is not None and unit.casefold() not in _SECOND_UNITS:
-        return "unit_unchanged"
-    rendered = _render_end_time(match.group("number"), operation.end_time_s)
-    if rendered is None:
-        return "unknown_target"
-    number = match.group("number")
-    revised = text[: match.start("number")] + rendered + text[match.end("number") :]
-    return revised, SemanticDiff("integration.end_time_s", number, rendered)
-
-
-def _validate_owner_bytes(content: bytes) -> tuple[bool, tuple[str, ...], tuple[str, ...], int]:
-    """Clean or not, the error lines (for a failure), and the warnings and warning total of a clean copy."""
+def _validator_findings(content: bytes) -> ValidatorFindings:
     from . import genkey_static
 
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "reviewed.genkey"
         path.write_bytes(content)
         result = genkey_static.run_tool("validator", [str(path)])
-    errors = validator_lines(result.stdout, "ERRORS")
-    if not errors:
-        errors = tuple(line.strip()[:128] for line in result.stdout.splitlines() if line.strip())[:8]
-    return (
-        result.exit_code == 0, errors, validator_warnings(result.stdout),
-        validator_count(result.stdout, "WARNINGS"),
+    errors = validator_errors(result.stdout)
+    # Exit 0 without errors or exit 1 with them; anything else means the check itself did not finish.
+    finished = result.exit_code == (1 if errors else 0)
+    return ValidatorFindings(
+        tuple(line for line, _ in errors), validator_warnings(result.stdout),
+        validator_count(result.stdout, "WARNINGS"), tuple(place for _, place in errors), finished,
     )
 
 
@@ -373,9 +367,10 @@ def plan_owner_byte_edits(
     if expected_hash != before_hash:
         raise StaleSourceError(expected_hash, before_hash)
     try:
-        text = original.decode("utf-8")
-    except UnicodeError as exc:
-        raise UnsafeSourceError("Transaction source must be UTF-8.") from exc
+        text, encoding = genkey_text.decode(original)
+    except genkey_text.GenkeyTextError as exc:
+        raise UnsafeSourceError(str(exc)) from exc
+    before_text = text
     transaction_id = secrets.token_hex(16)
     snapshots = [Snapshot(0, before_hash, None)]
     semantic_diff: list[SemanticDiff] = []
@@ -388,51 +383,52 @@ def plan_owner_byte_edits(
                 transaction_id, before_hash, snapshots, index, "unsupported_operation",
                 _grammar_message(exc), evidence,
             )
-        if isinstance(operation, (SetPipeLength, SetPipeElevation, SetPipeGeometry, SetPipeRoughness)):
-            try:
-                if isinstance(operation, SetPipeLength):
-                    applied = apply_owner_pipe_length(text, operation)
-                elif isinstance(operation, SetPipeElevation):
-                    applied = apply_owner_pipe_elevation(text, operation)
-                else:
-                    applied = apply_owner_pipe_value(text, operation)
-            except OwnerEditError as exc:
-                return _failure(
-                    transaction_id, before_hash, snapshots, index, exc.code, str(exc),
-                    operation.model_dump_json(),
+        previous = text
+        try:
+            if isinstance(operation, SetPipeLength):
+                text, change = apply_owner_pipe_length(text, operation)
+            elif isinstance(operation, SetPipeElevation):
+                text, change = apply_owner_pipe_elevation(text, operation)
+            elif isinstance(operation, (SetPipeGeometry, SetPipeRoughness)):
+                text, change = apply_owner_pipe_value(text, operation)
+            elif isinstance(operation, SetIntegration):
+                text, change = apply_owner_end_time(text, operation)
+            elif isinstance(operation, SetCaseValue):
+                text, change = apply_owner_case_value(text, operation)
+            else:
+                raise OwnerEditError(
+                    "unknown_target",
+                    "Edit target does not exist on this owner GENKEY. Use set_case_value for a value the file writes.",
                 )
-        elif not isinstance(operation, SetIntegration):
+            prove_owner_edit(previous, text, operation)
+        except OwnerEditError as exc:
             return _failure(
-                transaction_id, before_hash, snapshots, index, "unknown_target",
-                "Edit target does not exist on this owner GENKEY.", operation.model_dump_json(),
+                transaction_id, before_hash, snapshots, index, exc.code, str(exc), operation.model_dump_json(),
             )
-        else:
-            applied = _apply_owner_operation(text, operation)
-        if isinstance(applied, str):
-            message = (
-                "ENDTIME unit is not seconds; the number was not converted."
-                if applied == "unit_unchanged"
-                else "Edit target does not exist: INTEGRATION.ENDTIME"
-            )
-            return _failure(
-                transaction_id, before_hash, snapshots, index, applied, message, operation.model_dump_json(),
-            )
-        text, change = applied
         semantic_diff.append(change)
-        revised_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        revised_hash = hashlib.sha256(text.encode(encoding)).hexdigest()
         snapshots.append(Snapshot(index + 1, revised_hash, snapshots[-1].spec_hash))
     if _sha256_file(contained) != before_hash:
         raise StaleSourceError(before_hash, _sha256_file(contained))
-    reviewed = text.encode("utf-8")
-    clean, diagnostics, warnings, warning_count = _validate_owner_bytes(reviewed)
-    if not clean:
+    reviewed = text.encode(encoding)
+    findings = _validator_findings(reviewed)
+    source_findings = _validator_findings(original) if findings.errors else findings
+    if not (findings.finished and source_findings.finished):
         return _failure(
             transaction_id, before_hash, snapshots, len(operations), "compile_validation_failed",
-            "The reviewed GENKEY copy did not validate cleanly.", " ".join(diagnostics),
+            "The case check did not finish, so the edited copy could not be judged.", "",
+        )
+    added = findings.added_to(source_findings)
+    if added:
+        more = f" (+{len(added) - 3} more)" if len(added) > 3 else ""
+        return _failure(
+            transaction_id, before_hash, snapshots, len(operations), "compile_validation_failed",
+            f"The edit adds errors to the case: {' '.join(line[:128] for line in added[:3])}{more}",
+            " ".join(line.split("]", 1)[0] + "]" for line in added),
         )
     compiled_hash = hashlib.sha256(reviewed).hexdigest()
     text_diff = tuple(difflib.unified_diff(
-        original.decode("utf-8").splitlines(), text.splitlines(),
+        before_text.splitlines(), text.splitlines(),
         fromfile="source", tofile="working", lineterm="",
     ))
     transaction_payload = json.dumps({
@@ -441,12 +437,15 @@ def plan_owner_byte_edits(
         "compiled_hash": compiled_hash,
         "operations": [dict(operation) for operation in operations],
     }, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    validation = ValidationReceipt(True, True, True, (), warnings, warning_count)
+    # Errors the source already had do not stop the edit; the receipt still names every one.
+    validation = ValidationReceipt(
+        True, True, not findings.errors, (), findings.warnings, findings.warning_count, findings.errors,
+    )
     plan = TransactionPlan(
         transaction_id, hashlib.sha256(transaction_payload).hexdigest(), before_hash,
         compiled_hash, compiled_hash, reviewed, tuple(snapshots), tuple(semantic_diff),
         text_diff, BackupReceipt(True, before_hash), validation,
-        RollbackReceipt(True, before_hash, True),
+        RollbackReceipt(True, before_hash, True), changes=changed_values(before_text, text),
     )
     try:
         _ = contained.relative_to(workspace_root.expanduser().resolve())
@@ -471,8 +470,9 @@ def plan_case_edits_from_source(
     try:
         base_spec = recover_case_spec(contained)
     except UnsupportedSourceError as exc:
-        if exc.reason != "provenance marker is absent":
+        if exc.rebuild:
             raise
+        # Not made by the app, or made by it and changed by hand since: its own text is edited.
         return plan_owner_byte_edits(
             contained,
             operations,

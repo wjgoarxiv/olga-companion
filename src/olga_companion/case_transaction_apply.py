@@ -331,15 +331,15 @@ def apply_operation(
                 point_update["gas_fraction"] = operation.gas_fraction
             if operation.total_water_fraction is not None:
                 point_update["total_water_fraction"] = operation.total_water_fraction
-            complete_point = (
-                operation.temperature_c is not None
-                and operation.gas_fraction is not None
-                and operation.total_water_fraction is not None
-            )
             for source in spec.massflow_sources:
                 if source.label != label:
                     sources.append(source)
                     continue
+                if source.series and operation.series is None:
+                    raise UnsupportedEditError(
+                        f"Source {label} has a flow series of {len(source.series)} times. Say series=\"set_all\" to "
+                        "write this flow at every time, or series=\"replace\" for one constant flow."
+                    )
                 before = {
                     "mass_flow_kg_s": source.mass_flow_kg_s,
                     "temperature_c": source.temperature_c,
@@ -350,7 +350,7 @@ def apply_operation(
                     before["series"] = [
                         point.model_dump(mode="json") for point in source.series
                     ]
-                if source.series and not complete_point:
+                if source.series and operation.series == "set_all":
                     series = tuple(
                         point.model_copy(update=point_update) for point in source.series
                     )

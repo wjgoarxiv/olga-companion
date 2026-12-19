@@ -65,6 +65,8 @@ export function SweepParameterPicker({
         ? t('sweep.guideUnavailable') ?? 'Case catalog unavailable. Manual GENKEY path entry remains available.'
         : t('sweep.guideIdle') ?? 'Select an active case or enter a GENKEY path manually.';
 
+  const current = parameters.find((parameter) => parameter.path === value.trim().toUpperCase())?.current;
+
   return (
     <label className="sweep-parameter-field">
       <span>{t('sweep.paramKey')}</span>
@@ -79,10 +81,11 @@ export function SweepParameterPicker({
       />
       <datalist id="sweep-parameter-options">
         {parameters.map((parameter) => (
-          <option key={parameter.path} value={parameter.path}>{parameter.keyword} · {parameter.key}</option>
+          <option key={parameter.path} value={parameter.path}>{parameter.keyword} · {parameter.key}{parameter.current ? ` · ${parameter.current}` : ''}</option>
         ))}
       </datalist>
       <small id="sweep-parameter-guidance" aria-live="polite">
+        {current && <><strong>{t('sweep.guideCurrent', { value: current })}</strong>{' '}</>}
         {guidance}
         {catalogState === 'ready' && ambiguous.length > 0 && ` ${ambiguousGuide(t, ambiguous)}`}
       </small>

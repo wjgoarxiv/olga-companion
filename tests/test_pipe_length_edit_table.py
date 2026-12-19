@@ -54,8 +54,8 @@ def test_a_hand_written_case_offers_its_pipe_lengths(ws: Path) -> None:  # noqa:
         assert row["value"] == 100.0
         assert row["unit"] == "m"
         assert row["op"] == {"op": "set_pipe_length", "flowpath": "FLOWPATH_1", "pipe": f"Pipe_{n}"}
-    # ENDTIME=24 h is not in seconds, so it has no row; the length rows stand on their own.
-    assert "integration.end_time_s" not in {row["id"] for row in rows["rows"]}
+    # ENDTIME=24 h is offered in seconds since existing-case-edit-accuracy (finding 9).
+    assert [row["value"] for row in rows["rows"] if row["id"] == "integration.end_time_s"] == [86400.0]
 
 
 def test_a_hand_written_case_length_row_publishes_and_moves_later_pipes(ws: Path) -> None:  # noqa: F811

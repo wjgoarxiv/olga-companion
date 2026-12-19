@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from test_case_edit_routes import _plan, _rows, ws  # noqa: F401
 
-from olga_companion import case_edit_table, owner_pipe_length
+from olga_companion import case_edit_table, genkey_text
 from olga_companion.case_compiler_toolkit import validator_count, validator_lines, validator_warnings
 from olga_companion.case_lint import keyword_coverage
 
@@ -45,14 +45,17 @@ def test_the_report_counts_and_lines_are_read_per_section() -> None:
     assert [line[:16] for line in errors] == ["[X014] PIPE 'P0'", "[X014] PIPE 'P1'", "[X014] PIPE 'P2'"]
 
 
-def test_a_refused_owner_edit_names_every_validator_error(ws: Path) -> None:  # noqa: F811
-    # Pipe_1 drawn 120 m long but meshed 100 m: Pipe_1 and Pipe_2 both fail X014, so OLGA would refuse the case.
+def test_an_owner_edit_names_every_error_the_case_already_had(ws: Path) -> None:  # noqa: F811
+    # Pipe_1 drawn 120 m long but meshed 100 m: Pipe_1 and Pipe_2 both fail X014 before the edit. Since
+    # existing-case-edit-accuracy (finding 2) only errors the edit adds refuse it; the old ones are named.
     case = _owner_case(ws, _FIXTURE.read_text(encoding="utf-8").replace("XEND=100 m", "XEND=120 m"))
     rows = _rows(case)
     plan = _plan(rows, [{"op": "set_pipe_length", "flowpath": "FLOWPATH_1", "pipe": "Pipe_3", "length_m": 110.0}]).json()
-    assert plan["publishable"] is False, plan
-    text = json.dumps(plan)
+    assert plan["publishable"] is True, plan
+    assert (plan["validation"]["clean"], plan["validation"]["validator_clean"]) == (True, False)
+    text = json.dumps(plan["validation"]["existing"])
     assert "[X014] PIPE 'Pipe_1'" in text and "[X014] PIPE 'Pipe_2'" in text, plan
+    assert plan["validation"]["existing_count"] == 2
 
 
 def test_a_plan_reports_the_full_warning_count(ws: Path) -> None:  # noqa: F811
@@ -65,12 +68,13 @@ def test_a_plan_reports_the_full_warning_count(ws: Path) -> None:  # noqa: F811
 
 
 def test_the_length_rows_parse_the_file_once(ws: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
-    text = _FIXTURE.read_text(encoding="utf-8")
+    case = _owner_case(ws)
     calls = []
-    real = owner_pipe_length._statements
-    monkeypatch.setattr(owner_pipe_length, "_statements", lambda t: calls.append(1) or real(t))
-    found = owner_pipe_length.owner_pipe_lengths(text)
-    assert found == [("FLOWPATH_1", f"Pipe_{n}", 100.0) for n in (1, 2, 3)]
+    real = genkey_text.parse
+    monkeypatch.setattr(genkey_text, "parse", lambda t: calls.append(1) or real(t))
+    rows = case_edit_table.editable_rows(case)["rows"]
+    found = [(row["target"], row["value"]) for row in rows if row["field"] == "length_m"]
+    assert found == [(f"FLOWPATH_1/Pipe_{n}", 100.0) for n in (1, 2, 3)]
     assert len(calls) == 1
 
 

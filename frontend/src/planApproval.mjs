@@ -1,3 +1,5 @@
+import { readChanges, saveIsShown } from './valueChanges.mjs';
+
 export const PLAN_ACTION = 'action_plan';
 
 const STATES = new Set(['waiting', 'done', 'failed', 'uncertain', 'not_run']);
@@ -47,11 +49,14 @@ export function planStepRows(display, result) {
     ));
     const unknown = (Array.isArray(step.unknown) ? step.unknown : []).filter((key) => typeof key === 'string');
     const known = states.get(step.index);
+    const inputs = groupInputs(step.inputs);
     return [{
       index: step.index,
       kind: step.kind,
       fields,
-      inputs: groupInputs(step.inputs),
+      inputs,
+      changes: readChanges(step.changes),
+      shown: step.kind !== 'case_publish' || saveIsShown(step.changes, inputs.length > 0),
       unknown,
       boundTo: typeof step.bound_to === 'number' ? step.bound_to : null,
       state: known?.state ?? 'waiting',

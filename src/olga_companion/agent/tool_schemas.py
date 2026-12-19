@@ -139,13 +139,14 @@ def build_tools(handlers: Mapping[str, ToolHandler], *, native_tab: bool | None 
         ),
         bind(
             "genkey_modify",
-            "Set one keyword/key to a value on a sandbox copy of a case (never mutates the source). Omit path to use the active case.",
+            "Set one keyword/key to a value on a sandbox copy of a case (never mutates the source). Give value with its unit. When the name is written in several places, add label and component (the flowpath or node TAG). It refuses what it cannot change exactly. Omit path to use the active case.",
             {
                 "path": "string",
                 "keyword": "string",
                 "key": "string",
                 "value": "string",
                 "label": "string",
+                "component": "string",
             },
             ["keyword", "key", "value"],
         ),
@@ -170,7 +171,7 @@ def build_tools(handlers: Mapping[str, ToolHandler], *, native_tab: bool | None 
         ),
         bind(
             "parametric_sweep",
-            "Plan a multi-case parametric study (dry-run: generate the case matrix, no sims) and return sweep_id plus plan_id for later approval. sweep = KEYWORD.KEY=v1,v2,v3. Omit base to use the active case.",
+            "Plan a multi-case parametric study (dry-run: generate the case matrix, no sims) and return sweep_id plus plan_id for later approval. sweep = KEYWORD.KEY=v1,v2,v3, each value with the unit the case writes (ENDTIME=1 h,2 h). Omit base to use the active case.",
             {
                 "base": "string",
                 "sweep": "string",

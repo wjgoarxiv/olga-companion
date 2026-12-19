@@ -173,6 +173,7 @@ def genkey_modify(args: ToolArgs, paths: PathBindings = DEFAULT_PATHS) -> ToolRe
         args["key"],
         args["value"],
         args.get("label"),
+        args.get("component"),
     )
     target = result.get("modified_copy") or path
     refusal = paths.set_active_case(target)

@@ -336,6 +336,8 @@ def test_massflow_edit_replaces_a_recovered_series(
         [{
             "op": "set_source_massflow",
             "label": "FEED",
+            # existing-case-edit-accuracy, finding 6: what happens to the series must be stated.
+            "series": "replace",
             "mass_flow_kg_s": 3.0,
             "temperature_c": 15.0,
             "gas_fraction": 0.1,

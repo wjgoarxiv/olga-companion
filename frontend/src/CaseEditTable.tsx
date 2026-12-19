@@ -4,7 +4,7 @@ import { ActivityLoader } from './ui/ActivityLoader';
 import { OperationStatus } from './ui/OperationStatus';
 import { useLocale } from './i18n/index.ts';
 import {
-  buildOperations, cellField, changedRows, conflictKey, displayUnit, unitInBrackets, withUnit, displayValue, formatDisplay, planReasons, planWarningCount, planWarnings,
+  buildOperations, changedRows, conflictKey, matchingRows, planExisting, rowUnit, unitInBrackets, writtenValue, withUnit, displayValue, formatDisplay, planReasons, planWarningCount, planWarnings,
   type CaseEditRow,
 } from './caseEditModel.mjs';
 import {
@@ -14,11 +14,13 @@ import {
 import { setActiveCase } from './workspaceApi';
 import { KeywordCoverageMap } from './CaseChecks';
 import KeywordCaption from './KeywordCaption';
+import ValueChangeList from './ValueChangeList';
+import { readChanges } from './valueChanges.mjs';
 import { CASE_EDIT_ACTIVE_CHANGED_EVENT, CASE_EDIT_SAVED_EVENT } from './shell/workspaceEvents';
 import './styles/case-edit.css';
 
 type Phase = 'loading' | 'editing' | 'planning' | 'review' | 'publishing' | 'published';
-type Problem = { readonly kind: 'conflict' | 'refused'; readonly title: string; readonly reasons: readonly string[] };
+type Problem = { readonly kind: 'conflict' | 'refused' | 'load'; readonly title: string; readonly reasons: readonly string[] };
 
 type CaseEditTableProps = {
   /** Workspace-relative path of the case being edited. */
@@ -33,6 +35,14 @@ type CaseEditTableProps = {
 /** At most this many changed values go into one review, as the server accepts. */
 const MAX_CHANGES = 20;
 
+/** The table shows a search field from this many rows on. */
+const SEARCH_FROM = 12;
+
+/** What a row is called: its own name, or the OLGA key for a value of a case the app did not make. */
+function rowLabel(row: CaseEditRow, t: (key: string) => string): string {
+  return row.field === 'value' ? row.op.key ?? '' : t(`caseEdit.field.${row.field}`);
+}
+
 /** One reviewed change, in the units the table shows; kept by the table, not parsed from server text. */
 export type ReviewedChange = { readonly row: CaseEditRow; readonly before: string; readonly after: string };
 
@@ -41,7 +51,7 @@ export function ReviewedChangeItem({ change }: { readonly change: ReviewedChange
   const { t } = useLocale();
   return (
     <li>
-      <span className="case-edit-target">{`${change.row.target} ${t(`caseEdit.field.${change.row.field}`)}`}</span>
+      <span className="case-edit-target">{`${change.row.target} ${rowLabel(change.row, t)}`}</span>
       <span className="case-edit-from">{change.before}</span>
       <span aria-hidden="true">→</span>
       <span className="sr-only">{t('caseEdit.to')}</span>
@@ -66,6 +76,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
   const [restoreProblem, setRestoreProblem] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState<readonly ReviewedChange[]>([]);
   const [focusTick, setFocusTick] = useState(0);
+  const [query, setQuery] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
 
@@ -80,7 +91,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
       setDrafts(Object.fromEntries(next.rows.map((row) => [row.id, formatDisplay(row)])));
       setPhase('editing');
     } catch (cause) {
-      setProblem({ kind: 'refused', title: t('caseEdit.loadFailed'), reasons: [cause instanceof Error ? cause.message : String(cause)] });
+      setProblem({ kind: 'load', title: t('caseEdit.loadFailed'), reasons: [cause instanceof Error ? cause.message : String(cause)] });
       setPhase('editing');
     }
   }
@@ -127,6 +138,8 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
     if (!rows) return;
     const built = buildOperations(rows.rows, drafts);
     if (!built.ok) {
+      // The row with the error may be filtered out of view.
+      setQuery('');
       setCellError({ rowId: built.rowId, key: built.error });
       return;
     }
@@ -200,6 +213,9 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
 
   const editable = phase === 'editing' || phase === 'planning';
   const changed = rows ? new Set(changedRows(rows.rows, drafts).map((row) => row.id)) : new Set<string>();
+  const shownRows = rows ? matchingRows(rows.rows, query, (row) => rowLabel(row, t)) : [];
+  const hiddenChanges = changed.size - shownRows.filter((row) => changed.has(row.id)).length;
+  const changes = readChanges(plan?.changes);
   const fileName = rel.split('/').pop() ?? rel;
 
   return (
@@ -208,7 +224,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
         <div>
           <h3 id="case-edit-title" ref={headingRef} tabIndex={-1}>{t('caseEdit.title')}</h3>
           <p className="case-edit-lede">
-            {rows && !rows.marked && rows.rows.length > 0 ? t('caseEdit.ledeOwner', { name: fileName }) : t('caseEdit.lede', { name: fileName })}
+            {rows?.reason === 'changed_by_hand' ? t('caseEdit.ledeChanged', { name: fileName }) : rows && !rows.marked && rows.rows.length > 0 ? t('caseEdit.ledeOwner', { name: fileName }) : t('caseEdit.lede', { name: fileName })}
           </p>
         </div>
         <Button variant="quiet" onClick={onClose}>{t('caseEdit.close')}</Button>
@@ -222,7 +238,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
           tone="error"
           title={problem.title}
           detail={problem.reasons.length > 0 ? problem.reasons.join(' · ') : undefined}
-          action={problem.kind === 'conflict'
+          action={problem.kind !== 'refused'
             ? <Button variant="secondary" onClick={() => { void load(); }}>{t('caseEdit.reload')}</Button>
             : undefined}
         />
@@ -232,12 +248,21 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
         <OperationStatus
           className="case-edit-status"
           tone="info"
-          title={rows.reason === 'not_exact_compile' ? t('caseEdit.notExact') : t('caseEdit.noRows')}
+          title={t(rows.reason === 'unreadable' ? 'caseEdit.unreadable' : rows.reason === 'old_format' ? 'caseEdit.oldFormat' : 'caseEdit.noRows')}
         />
       )}
 
       {rows && rows.rows.length > 0 && (phase === 'editing' || phase === 'planning') && (
         <>
+          {rows.rows.length >= SEARCH_FROM && (
+            <div className="case-edit-search">
+              <label>
+                <span>{t('caseEdit.search')}</span>
+                <input type="search" className="case-edit-input" value={query} placeholder={t('caseEdit.searchHint')} autoComplete="off" spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
+              </label>
+              <span role="status">{t('caseEdit.searchCount', { shown: shownRows.length, count: rows.rows.length })}{hiddenChanges > 0 && ` · ${t('caseEdit.searchHidden', { count: hiddenChanges })}`}</span>
+            </div>
+          )}
           <div className="case-edit-scroll">
             <table className="case-edit-table" ref={tableRef}>
               <caption>{t('caseEdit.caption')}</caption>
@@ -250,7 +275,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
                 </tr>
               </thead>
               <tbody>
-                {rows.rows.map((row) => {
+                {shownRows.map((row) => {
                   const isChanged = changed.has(row.id);
                   const errorHere = cellError?.rowId === row.id;
                   const noteId = row.note ? `case-edit-note-${row.id}` : undefined;
@@ -260,7 +285,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
                       className={[isChanged ? 'is-changed' : '', row.id === highlightRowId ? 'is-pointed' : ''].filter(Boolean).join(' ') || undefined}>
                       <th scope="row">
                         <span className="case-edit-target">{row.target}</span>
-                        <span className="case-edit-field">{t(`caseEdit.field.${row.field}`)}</span>
+                        <span className="case-edit-field">{rowLabel(row, t)}</span>
                         <KeywordCaption keyword={row.keyword} />
                         {row.note && <span id={noteId} className="case-edit-note">{t(`caseEdit.note.${row.note}`)}</span>}
                       </th>
@@ -273,7 +298,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
                           spellCheck={false}
                           value={drafts[row.id] ?? ''}
                           disabled={!editable || phase === 'planning'}
-                          aria-label={`${row.target} ${t(`caseEdit.field.${row.field}`)}${unitInBrackets(row)}`}
+                          aria-label={`${row.target} ${rowLabel(row, t)}${unitInBrackets(row)}`}
                           aria-invalid={errorHere || undefined}
                           aria-describedby={[noteId, errorId].filter(Boolean).join(' ') || undefined}
                           onChange={(event) => {
@@ -285,8 +310,8 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
                         />
                         {errorHere && cellError && <span id={errorId} className="case-edit-cell-error" role="alert">{t(cellError.key)}</span>}
                       </td>
-                      <td className="case-edit-unit">{displayUnit(cellField(row))}</td>
-                      <td className="case-edit-current">{displayValue(row)}</td>
+                      <td className="case-edit-unit">{rowUnit(row)}</td>
+                      <td className="case-edit-current">{displayValue(row)}{writtenValue(row) && <span className="case-edit-written">{t('caseEdit.written', { value: writtenValue(row) ?? '' })}</span>}</td>
                     </tr>
                   );
                 })}
@@ -325,6 +350,9 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
           <ul className="case-edit-changes">
             {reviewed.map((change) => <ReviewedChangeItem key={change.row.id} change={change} />)}
           </ul>
+          {changes.length > 0
+            ? <ValueChangeList changes={changes} />
+            : <OperationStatus className="case-edit-status" tone="error" title={t('caseEdit.noChangeList')} />}
           <OperationStatus
             className="case-edit-status"
             tone="success"
@@ -339,6 +367,14 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
               detail={<ul className="case-edit-warnings">{planWarnings(plan).map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}</ul>}
             />
           )}
+          {planExisting(plan).length > 0 && (
+            <OperationStatus
+              className="case-edit-status"
+              tone="info"
+              title={t('caseEdit.existingTitle', { count: plan.validation?.existing_count ?? planExisting(plan).length })}
+              detail={<ul className="case-edit-warnings">{planExisting(plan).map((line, index) => <li key={`${index}:${line}`}>{line}</li>)}</ul>}
+            />
+          )}
           {(plan.text_diff ?? []).length > 0 && (
             <details className="case-edit-diff">
               <summary>{t('caseEdit.textDiff')}</summary>
@@ -346,7 +382,7 @@ export function CaseEditTable({ rel, onSaved, onClose, highlightRowId = null }: 
             </details>
           )}
           <div className="case-edit-actions">
-            <Button variant="primary" onClick={() => { void approve(); }} busy={phase === 'publishing'} busyLabel={t('caseEdit.saving')}>
+            <Button variant="primary" onClick={() => { void approve(); }} disabled={changes.length === 0} busy={phase === 'publishing'} busyLabel={t('caseEdit.saving')}>
               {t('caseEdit.approve')}
             </Button>
             <Button variant="secondary" onClick={() => { setPlan(null); setPhase('editing'); }} disabled={phase === 'publishing'}>

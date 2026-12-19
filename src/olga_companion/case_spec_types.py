@@ -40,6 +40,17 @@ def _identifier(value: str) -> str:
     return canonical
 
 
+def _existing_name(value: str) -> str:
+    """A name an existing file already uses: OLGA writes `Pipe-14` and "RISER BASE".
+
+    A name that is also a CaseSpec label gets that label's form, so app-made cases match as before.
+    """
+    name = value.strip()
+    if not 0 < len(name) <= 128 or '"' in name or not name.isprintable():
+        raise PydanticCustomError("invalid_name", "name cannot hold quotes, line breaks or control characters")
+    return name.upper() if _LABEL.fullmatch(name.upper()) else name
+
+
 def _pvt_reference(value: str) -> str:
     canonical = value.strip()
     segments = canonical.split("/")
@@ -88,6 +99,8 @@ def _output(value: str) -> str:
 
 
 Label = Annotated[StrictStr, AfterValidator(_identifier)]
+# Only for naming something to edit; a new case still gets a Label.
+ExistingName = Annotated[StrictStr, AfterValidator(_existing_name)]
 PvtReference = Annotated[StrictStr, AfterValidator(_pvt_reference)]
 FluidLabel = Annotated[StrictStr, AfterValidator(_fluid_label)]
 OutputName = Annotated[StrictStr, AfterValidator(_output)]

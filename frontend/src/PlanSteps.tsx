@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { useLocale } from './i18n/index.ts';
 import type { PlanStepRow } from './planApproval.mjs';
 import DisplayValue from './DisplayValue';
+import ValueChangeList from './ValueChangeList';
 
 /** A started run is not a finished one: its step reads "started", never "done". */
 function stateKey(row: PlanStepRow): string {
@@ -36,6 +37,7 @@ export default function PlanSteps({ rows }: { readonly rows: readonly PlanStepRo
               </Fragment>
             ))}
           </dl>
+          <ValueChangeList changes={row.changes} />
           {row.inputs.length > 0 && (
             <section className="approval-plan-inputs" aria-label={t('approval.inputsTitle')}>
               {row.inputs.map((group) => (

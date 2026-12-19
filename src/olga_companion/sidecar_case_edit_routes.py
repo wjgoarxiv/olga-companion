@@ -10,17 +10,21 @@ as the companion-table copy already does.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from . import case_diff, case_edit_table, case_lint, case_preflight, case_transactions, run_stop_remedy, workspace
+from . import (
+    case_diff, case_edit_table, case_lint, case_preflight, case_transactions, genkey_text, run_stop_remedy, workspace,
+)
 from .agent import approvals, case_publish_adapter, case_transaction_tools
 from .agent.tool_validation import DEFAULT_PATH_BINDINGS, ToolError
 from .case_publish_types import PublishOutcomeUncertainError
 from .case_transaction_store import TransactionStoreError
+from .genkey_static import OlgaInputError
 
 router = APIRouter()
 
@@ -93,9 +97,11 @@ def api_case_edit_rows(rel: str) -> dict[str, Any]:
     generation = workspace.context_generation()
     try:
         rows = case_edit_table.editable_rows(source)
+        coverage = None if rows.get("reason") == "unreadable" else case_lint.keyword_coverage(source, rows["rows"])
     except OSError as exc:
-        raise _refused(_IO_SENTENCE) from exc
-    coverage = case_lint.keyword_coverage(source, rows["rows"])
+        raise _refused("The case file could not be read.") from exc
+    except OlgaInputError as exc:
+        raise _refused(str(exc)) from exc
     return {**rows, "coverage": coverage, "source": source.relative_to(root).as_posix(), "context_generation": generation}
 
 
@@ -187,6 +193,13 @@ def api_case_edit_plan(
         raise _refused(_IO_SENTENCE if "Errno" in message else message) from exc
     except OSError as exc:
         raise _refused(_IO_SENTENCE) from exc
+    if result["publishable"]:
+        # The table shows every change, not the shortened list the assistant gets.
+        try:
+            stored = case_transactions.load_transaction(result["transaction_id"])
+            result["changes"] = [asdict(change) for change in case_transactions.reviewed_changes(stored)]
+        except (TransactionStoreError, OSError, genkey_text.GenkeyTextError) as exc:
+            raise _refused("The changes of this edit cannot be shown, so it cannot be saved. Review it again.") from exc
     return {**result, "destination_rel": destination_rel}
 
 

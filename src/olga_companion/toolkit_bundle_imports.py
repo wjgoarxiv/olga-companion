@@ -7,6 +7,9 @@ module at runtime; tests/test_toolkit_frozen_imports.py keeps the list complete.
 """
 # ruff: noqa: F401
 
+# genkey_writer.py runs on the app's own GENKEY reader.
+from olga_companion import genkey_edit, genkey_text
+
 try:
     import matplotlib
     import matplotlib.animation

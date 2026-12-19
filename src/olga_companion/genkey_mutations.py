@@ -5,6 +5,9 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from . import genkey_edit, genkey_text
+from .case_changes import ChangeProofError, replaced_values
+
 
 def _facade() -> Any:
     from . import genkey_static
@@ -95,6 +98,34 @@ def json_after_noise(stdout: str) -> Any:
     return None
 
 
+def _require_exact_sweep(base: Path, sweeps: list[str]) -> None:
+    """Refuse a sweep whose key is written in several places, is missing, or whose values do not
+    fit the written one, before any case is made."""
+    input_error = _facade().OlgaInputError
+    try:
+        text, _ = genkey_text.decode(base.read_bytes())
+        for spec in sweeps:
+            name, _, values = spec.partition("=")
+            keyword, dot, key = name.partition(".")
+            if not dot:
+                continue  # the sweep tool names the malformed spec itself
+            values, _, label = values.rpartition(":") if ":" in values else (values, "", "")
+            for value in values.split(","):
+                if value.strip():
+                    genkey_edit.set_value(text, keyword, key, value, label or None)
+    except (genkey_text.GenkeyTextError, genkey_edit.GenkeyEditError) as exc:
+        raise input_error(f"This sweep cannot change the case exactly. {exc}") from exc
+
+
+def _one_value_changed(source: Path, modified: Path) -> bool:
+    """True when the copy differs from the source in one value and in nothing else."""
+    try:
+        before, after = (genkey_text.decode(path.read_bytes())[0] for path in (source, modified))
+        return len(replaced_values(before, after)) == 1
+    except (OSError, genkey_text.GenkeyTextError, ChangeProofError):
+        return False
+
+
 def sweep_preview(
     base_path: str,
     sweeps: list[str],
@@ -113,6 +144,7 @@ def sweep_preview(
         raise facade.OlgaInputError(
             "Invalid sweep spec; expected KEYWORD.KEY=v1,v2,v3."
         )
+    _require_exact_sweep(base, sweeps)
     output_dir = facade._run_dir(base)
     args = [
         str(base),
@@ -147,6 +179,7 @@ def modify_copy(
     key: str,
     value: str,
     label: str | None = None,
+    component: str | None = None,
 ) -> dict[str, Any]:
     facade = _facade()
     source = facade.require_genkey_path(source_value)
@@ -171,9 +204,12 @@ def modify_copy(
     ]
     if label and label.strip():
         args.extend(["--label", label.strip()])
+    if component and component.strip():
+        args.extend(["--component", component.strip()])
     write = facade.run_tool("writer", args)
     validation = _followup_or_skipped("validator", source, modified)
     diff = _followup_or_skipped("diff", source, modified)
+    proven = _one_value_changed(source, modified)
     after_hash = facade.file_sha256(source)
     return {
         "source": str(source),
@@ -184,7 +220,8 @@ def modify_copy(
         "source_sha256_before": before_hash,
         "source_sha256_after": after_hash,
         "source_mutated": before_hash != after_hash,
-        "valid": validation.exit_code == 0,
+        "valid": validation.exit_code == 0 and proven,
+        "one_value_changed": proven,
         "write": write.to_dict(),
         "validation": validation.to_dict(),
         "diff": diff.to_dict(),

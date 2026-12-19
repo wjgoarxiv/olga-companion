@@ -25,7 +25,8 @@ def test_workspace_switch_wins_race_before_sweep_guard_and_no_child_starts(
     new.mkdir()
     base = _resolvable_case(old)
     config.set_workspace_root(str(old))
-    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600,7200"], "oat", 5, 30)
+    # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600 s,7200 s"], "oat", 5, 30)
     switch_has_context_lock = threading.Event()
     allow_context_commit = threading.Event()
     real_commit = config.commit_workspace_context
@@ -80,7 +81,7 @@ def test_sweep_guard_wins_race_and_switch_waits_until_every_child_is_started(
     config.set_workspace_root(str(old))
     preview = preview_sweep(
         str(_resolvable_case(old)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,

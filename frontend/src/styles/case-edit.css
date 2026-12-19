@@ -47,6 +47,26 @@
   overflow-wrap: anywhere;
 }
 
+.case-edit-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 12px;
+  font-size: var(--fs-xs);
+  color: var(--mute);
+}
+
+.case-edit-search label {
+  display: grid;
+  flex: 1 1 24ch;
+  gap: 4px;
+}
+
+.case-edit-written {
+  display: block;
+  font-size: var(--fs-xs);
+}
+
 .case-edit-scroll {
   max-height: 46vh;
   overflow: auto;
@@ -113,6 +133,7 @@
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
+.case-edit-keyword .glossary-term { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 24px; }
 
 .case-edit-current,
 .case-edit-input {
@@ -145,6 +166,15 @@
 .case-edit-table tr.is-changed > th,
 .case-edit-table tr.is-changed > td {
   background: var(--accent-soft);
+}
+
+/* Muted text is too faint on the tint of a changed row in the dark theme. */
+.case-edit-table tr.is-changed .case-edit-field,
+.case-edit-table tr.is-changed .case-edit-note,
+.case-edit-table tr.is-changed .case-edit-keyword,
+.case-edit-table tr.is-changed .case-edit-unit,
+.case-edit-table tr.is-changed .case-edit-current {
+  color: var(--ink);
 }
 
 .case-edit-table tr.is-changed .case-edit-input {
@@ -245,6 +275,12 @@
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .case-edit-input { height: 44px; }
+  .case-edit-head .ui-button { min-width: 44px; }
+  .case-edit-diff summary { min-height: 44px; align-content: center; }
 }
 
 @media (max-width: 640px) {

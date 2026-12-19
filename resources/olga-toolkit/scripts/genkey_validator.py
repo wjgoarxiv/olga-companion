@@ -39,6 +39,16 @@ def _numeric(val) -> float | None:
     return None
 
 
+_TIME_TO_S: dict[str, float] = {"ms": 0.001, "s": 1.0, "min": 60.0, "h": 3600.0, "d": 86400.0}
+
+
+def _seconds(val) -> float | None:
+    """A parsed time in seconds; None when it is not a number or its unit is not known."""
+    number = _numeric(val)
+    factor = _TIME_TO_S.get((_unit(val) or "s").lower())
+    return None if number is None or factor is None else number * factor
+
+
 def _as_list(val) -> list:
     """Ensure a value is returned as a list.
 
@@ -426,7 +436,10 @@ class GenkeyValidator:
             )
         else:
             files_params = gk["FILES"]
-            if "PVTFILE" not in files_params:
+            # Compositional tracking reads its fluid from a feed file instead of a PVT table.
+            # The parser reads OFF as False.
+            tracking = str(gk.get("OPTIONS", {}).get("COMPOSITIONAL", "OFF")).strip().upper() not in ("OFF", "FALSE")
+            if "PVTFILE" not in files_params and not (tracking and "FEEDFILE" in files_params):
                 self._add(
                     "G002", "ERROR", "global",
                     "FILES keyword does not define PVTFILE",
@@ -582,8 +595,18 @@ class GenkeyValidator:
             if nd_type == "PRESSURE":
                 pressure_nodes.append((nd, params))
 
-        # B001: at least one PRESSURE node required
-        if not pressure_nodes:
+        # B001: at least one PRESSURE node required, unless a reservoir or a source feeds closed ends
+        fed = any(
+            child["keyword"] in ("RESERVOIRCONTACT", "SOURCE")
+            for flowpath in self.parser.flowpaths for child in flowpath.get("children", [])
+        )
+        if not pressure_nodes and fed:
+            self._add(
+                "B004", "INFO", "boundary",
+                "No PRESSURE boundary; the case is fed by a reservoir contact or a source only",
+                location="(nodes section)",
+            )
+        elif not pressure_nodes:
             self._add(
                 "B001", "ERROR", "boundary",
                 "No PRESSURE boundary condition found; at least one NODE must have TYPE=PRESSURE",
@@ -854,11 +877,12 @@ class GenkeyValidator:
 
         integ = gk["INTEGRATION"]
 
-        endtime   = _numeric(integ.get("ENDTIME"))
-        starttime = _numeric(integ.get("STARTTIME", 0))
-        dtstart   = _numeric(integ.get("DTSTART"))
-        maxdt     = _numeric(integ.get("MAXDT"))
-        mindt     = _numeric(integ.get("MINDT"))
+        # All in seconds, so MINDT=100 ms compares correctly with MAXDT=1 s.
+        endtime   = _seconds(integ.get("ENDTIME"))
+        starttime = _seconds(integ.get("STARTTIME", 0))
+        dtstart   = _seconds(integ.get("DTSTART"))
+        maxdt     = _seconds(integ.get("MAXDT"))
+        mindt     = _seconds(integ.get("MINDT"))
 
         # S001: ENDTIME must be defined
         if "ENDTIME" not in integ:
@@ -874,7 +898,7 @@ class GenkeyValidator:
             if endtime <= starttime:
                 self._add(
                     "S002", "ERROR", "timestep",
-                    f"INTEGRATION ENDTIME ({endtime}) must be greater than STARTTIME ({starttime})",
+                    f"INTEGRATION ENDTIME ({endtime:g} s) must be greater than STARTTIME ({starttime:g} s)",
                     location="INTEGRATION",
                     suggestion="Set ENDTIME to a value greater than STARTTIME",
                 )
@@ -883,7 +907,7 @@ class GenkeyValidator:
         if "DTSTART" in integ and dtstart is not None and dtstart <= 0:
             self._add(
                 "S003", "ERROR", "timestep",
-                f"INTEGRATION DTSTART ({dtstart}) must be positive",
+                f"INTEGRATION DTSTART ({dtstart:g} s) must be positive",
                 location="INTEGRATION",
                 suggestion="Set DTSTART to a positive value",
             )
@@ -892,7 +916,7 @@ class GenkeyValidator:
         if "MAXDT" in integ and maxdt is not None and maxdt <= 0:
             self._add(
                 "S004", "ERROR", "timestep",
-                f"INTEGRATION MAXDT ({maxdt}) must be positive",
+                f"INTEGRATION MAXDT ({maxdt:g} s) must be positive",
                 location="INTEGRATION",
                 suggestion="Set MAXDT to a positive value",
             )
@@ -901,7 +925,7 @@ class GenkeyValidator:
         if "MINDT" in integ and mindt is not None and mindt <= 0:
             self._add(
                 "S005", "ERROR", "timestep",
-                f"INTEGRATION MINDT ({mindt}) must be positive",
+                f"INTEGRATION MINDT ({mindt:g} s) must be positive",
                 location="INTEGRATION",
                 suggestion="Set MINDT to a positive value",
             )
@@ -911,7 +935,7 @@ class GenkeyValidator:
             if mindt > maxdt:
                 self._add(
                     "S006", "ERROR", "timestep",
-                    f"INTEGRATION MINDT ({mindt}) is greater than MAXDT ({maxdt})",
+                    f"INTEGRATION MINDT ({mindt:g} s) is greater than MAXDT ({maxdt:g} s)",
                     location="INTEGRATION",
                     suggestion="Ensure MINDT <= MAXDT",
                 )
@@ -921,7 +945,7 @@ class GenkeyValidator:
             if dtstart > maxdt:
                 self._add(
                     "S007", "WARNING", "timestep",
-                    f"INTEGRATION DTSTART ({dtstart}) is greater than MAXDT ({maxdt}); "
+                    f"INTEGRATION DTSTART ({dtstart:g} s) is greater than MAXDT ({maxdt:g} s); "
                     "OLGA will clamp the initial timestep",
                     location="INTEGRATION",
                     suggestion="Set DTSTART <= MAXDT to avoid unexpected clamping",
@@ -932,7 +956,7 @@ class GenkeyValidator:
             if dtstart < mindt:
                 self._add(
                     "S008", "WARNING", "timestep",
-                    f"INTEGRATION DTSTART ({dtstart}) is less than MINDT ({mindt})",
+                    f"INTEGRATION DTSTART ({dtstart:g} s) is less than MINDT ({mindt:g} s)",
                     location="INTEGRATION",
                     suggestion="Set DTSTART >= MINDT",
                 )

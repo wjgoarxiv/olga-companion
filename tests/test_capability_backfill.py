@@ -41,7 +41,8 @@ def test_pipe_geometry_lists_pipes(sample_workspace: Path):
 
 
 def test_parametric_sweep_dry_run_generates_matrix(sample_workspace: Path):
-    out = tools.dispatch("parametric_sweep", {"base": str(sample_workspace / "simple_pipeline.genkey"), "sweep": "INTEGRATION.ENDTIME=3600,7200,10800", "strategy": "oat"})
+    # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+    out = tools.dispatch("parametric_sweep", {"base": str(sample_workspace / "simple_pipeline.genkey"), "sweep": "INTEGRATION.ENDTIME=3600 s,7200 s,10800 s", "strategy": "oat"})
     assert out["ok"] is True
     assert out["dry_run"] is True
     assert out["sweep_id"]

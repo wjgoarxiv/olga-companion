@@ -52,6 +52,21 @@ def validator_lines(report: str, wanted: str) -> tuple[str, ...]:
     return tuple(found[:8])
 
 
+def validator_errors(report: str) -> tuple[tuple[str, str], ...]:
+    """Every ERROR of a validator report as (`[RULE] message`, location), none left out or cut."""
+    found: list[tuple[str, str]] = []
+    section = ""
+    for line in report.splitlines():
+        stripped = line.strip()
+        if stripped in ("ERRORS", "WARNINGS", "INFO"):
+            section = stripped
+        elif section == "ERRORS" and line.startswith("["):
+            found.append((stripped, ""))
+        elif section == "ERRORS" and found and line.startswith("       Location : "):
+            found[-1] = (found[-1][0], stripped.removeprefix("Location : "))
+    return tuple(found)
+
+
 def validator_warnings(report: str) -> tuple[str, ...]:
     return validator_lines(report, "WARNINGS")
 

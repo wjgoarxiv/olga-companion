@@ -1137,7 +1137,8 @@ def test_the_tool_description_states_the_node_cap(native_on: None) -> None:
 # 0.1.20 row 2: one sentence names the <<<OLGA OUTPUT block as data (prompt-injection guard).
 # M3: one sentence names fluids_make_tab, the chat form of the Make button.
 # The starter table is computed from open equations, so "CPA" became "open equations" (strength unchanged).
-RELEASE_PROMPT_TEMPLATE_SHA256 = "461d3528a5ef7b2c10d8a591fbd130341ccb581d89d45f254f53ebf89a8d9f1e"
+# existing-case-edit-accuracy, findings 6 and 9: the flow-series question and set_case_value (strength unchanged).
+RELEASE_PROMPT_TEMPLATE_SHA256 = "fdeb6ecc94dd1cc3ce1789c18ce712c49f14bec3fa92eb6698ecc534d1031dcd"
 
 
 def test_the_release_prompt_is_byte_identical_to_the_text_before_the_generator() -> None:

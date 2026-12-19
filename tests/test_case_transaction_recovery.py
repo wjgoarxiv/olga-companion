@@ -236,15 +236,22 @@ def test_legacy_v1_compiler_artifact_is_classified_not_silently_migrated(tmp_pat
     assert source.read_bytes() == original
 
 
-def test_external_genkey_with_physics_is_never_typed_edited(tmp_path: Path) -> None:
+def test_external_genkey_with_physics_is_never_typed_edited(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("OLGA_CASE_TRANSACTION_DIR", str(tmp_path / "journal"))
     source = tmp_path / "external.genkey"
     source.write_bytes((Path(__file__).parent / "fixtures" / "fluids" / "case_ok.genkey").read_bytes())
     original = source.read_bytes()
 
-    refused = _plan(source, tmp_path, [{"op": "set_integration", "end_time_s": 10.0}])
+    # Hours are converted since existing-case-edit-accuracy (finding 9): one number changes, no recompile.
+    edited = _plan(source, tmp_path, [{"op": "set_integration", "end_time_s": 7200.0}])
+    refused = _plan(source, tmp_path, [{"op": "set_fluid", "fluid_label": "OTHER"}])
 
+    assert edited.publishable is True
+    assert edited.compiled_bytes == original.replace(b"ENDTIME=24 h", b"ENDTIME=2 h")
     assert refused.publishable is False
-    assert refused.errors[0].code == "unit_unchanged"
+    assert refused.errors[0].code == "unknown_target"
     assert source.read_bytes() == original
     with pytest.raises(UnsupportedSourceError, match="provenance marker is absent"):
         recover_case_spec(source)

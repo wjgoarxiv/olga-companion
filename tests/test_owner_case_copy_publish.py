@@ -118,10 +118,11 @@ def test_missing_or_duplicate_endtime_and_closed_grammar_do_not_write(
     assert set(root.glob("*.genkey")) == {source, missing, duplicate}
 
 
-def test_non_second_endtime_unit_is_not_converted(
+def test_an_endtime_unit_the_app_does_not_know_is_not_converted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root, source = _workspace(tmp_path, monkeypatch, endtime="900 h")
+    # Hours, minutes and days are converted since existing-case-edit-accuracy (finding 9).
+    root, source = _workspace(tmp_path, monkeypatch, endtime="900 weeks")
     before = source.read_bytes()
 
     refused = _plan(source, root)

@@ -182,12 +182,13 @@ OLGA가 도는 동안 단계 막대 아래 표시줄에 진행률, 계산된 시
 <td colspan="2" valign="top">
 
 **값을 직접 고치기**<br />
-열린 사례에서 **값 고치기**를 누르면 어시스턴트 없이 bar, °C, kg/s, %, mm, m 단위로 값을 바꿀 수 있습니다. 종료 시간, 시간 간격과 출력 간격, 경계 압력과 온도, 질량 유량, 밸브 열림, 제어기 설정, 주변 온도와 열전달, 관벽 물성, 그리고 관마다 거칠기·안지름·길이·높이 변화를 바꿀 수 있습니다. 관 길이를 바꾸면 뒤쪽 관과 출구도 함께 옮겨져 배관 모양이 유지됩니다. 어시스턴트가 고칠 때와 같은 검사를 거칩니다. 바꾼 사례를 컴파일하고 검증한 뒤 바뀌는 내용을 보여 주고, **승인하고 저장**을 눌러야 저장합니다. 결과는 원본 옆의 새 파일이고, 원본은 바뀌지 않습니다. 이 앱이 만들지 않은 사례는 표에서 종료 시간과 관마다 거칠기·지름·길이·높이 변화를 바꿀 수 있고, 다른 값은 어시스턴트에게 요청하세요.
+열린 사례에서 **값 고치기**를 누르면 어시스턴트 없이 bar, °C, kg/s, %, mm, m 단위로 값을 바꿀 수 있습니다. 종료 시간, 시간 간격과 출력 간격, 경계 압력과 온도, 질량 유량, 밸브 열림, 제어기 설정, 주변 온도와 열전달, 관벽 물성, 그리고 관마다 거칠기·안지름·길이·높이 변화를 바꿀 수 있습니다. 관 길이를 바꾸면 뒤쪽 관과 출구도 함께 옮겨져 배관 모양이 유지됩니다. 어시스턴트가 고칠 때와 같은 검사를 거칩니다. 바꾼 사례를 컴파일하고 검증한 뒤 바뀌는 내용을 보여 주고, **승인하고 저장**을 눌러야 저장합니다. 결과는 원본 옆의 새 파일이고, 원본은 바뀌지 않습니다. 확인 화면에는 함께 따라 바뀌는 값까지, 새 파일에서 달라지는 값이 모두 나옵니다.<br />
+이 앱이 만들지 않았거나 만든 뒤 손으로 고친 사례는 파일에 이미 적힌 숫자를 바꿀 수 있습니다. 종료 시간, 시간 간격, 출력 간격, 관마다 거칠기·지름·길이·높이 변화, 노드 압력과 온도, 유입 유량과 온도, 밸브 열림과 지름, 제어기 설정, 초기 조건, 저류층 접점의 압력과 온도, 주변 온도와 열전달입니다. 파일의 나머지 부분은 그대로 남습니다. 정확히 바꿀 수 없는 수정은 이유를 알려 주고 거절합니다. 목록·표·시간별 값, 파일에 적혀 있지 않은 값, 이름이 여러 곳에 맞는 경우, 그리고 이런 사례에서 관이나 장치를 추가하거나 지우는 일이 여기에 해당합니다.
 
 </td>
 </tr>
 <tr>
-<td colspan="2"><img src="./assets/screens/08-edit-values.png" alt="값 고치기 표의 확인 화면. OUTLET 경계 압력이 5 bar에서 6 bar로 바뀌고, 검사를 통과한 사본과 승인하고 저장 버튼이 보인다" /></td>
+<td colspan="2"><img src="./assets/screens/08-edit-values.png" alt="값 고치기 표의 확인 화면. OUTLET 경계 압력이 2 bar에서 5 bar로 바뀌고, 새 파일에서 바뀌는 값 목록과 검사 통과 안내, 승인하고 저장 버튼이 보인다" /></td>
 </tr>
 </table>
 
@@ -308,7 +309,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
 ```
 
 사례가 있는 폴더에서 `codex`를 시작하세요. `codex mcp list`에 항목이 보이면 됩니다.
@@ -322,7 +323,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
     }
   }
 }
@@ -340,7 +341,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -359,7 +360,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }

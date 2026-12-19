@@ -26,6 +26,8 @@ _TOKEN: Final = {
     "maxLength": 64,
     "pattern": r"^[A-Za-z][A-Za-z0-9_]*$",
 }
+# The name of a flowpath or pipe as an existing file writes it, such as Pipe-14 or RISER BASE.
+_NAME: Final = {"type": "string", "minLength": 1, "maxLength": 128, "pattern": r'^[^"\x00-\x1f\x7f]+$'}
 _HASH: Final = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
 _PATH: Final = {"type": "string", "minLength": 1, "maxLength": 4096}
 DESTINATION_RULE: Final = (
@@ -60,6 +62,7 @@ _OPERATION: Final = _object(
                 "set_source_massflow",
                 "set_valve_opening",
                 "set_controller_value",
+                "set_case_value",
             ],
         },
         "end_time_s": {"type": "number", "minimum": 1e-12, "maximum": 31_536_000},
@@ -70,8 +73,8 @@ _OPERATION: Final = _object(
         "wall_conductivity_w_mk": {"type": "number", "minimum": 1e-12, "maximum": 1000},
         "wall_heat_capacity_j_kgk": {"type": "number", "minimum": 1e-12, "maximum": 100_000},
         "wall_density_kg_m3": {"type": "number", "minimum": 1e-12, "maximum": 30_000},
-        "flowpath": _TOKEN,
-        "pipe": _TOKEN,
+        "flowpath": _NAME,
+        "pipe": _NAME,
         "diameter_m": {"type": "number", "minimum": 1e-12, "maximum": 10},
         "elevation_offset_m": {"type": "number", "minimum": -10_000_000, "maximum": 10_000_000},
         "sections": {"type": "integer", "minimum": 1, "maximum": 5000},
@@ -103,11 +106,23 @@ _OPERATION: Final = _object(
         "mass_flow_kg_s": {"type": "number", "minimum": 0, "maximum": 1_000_000},
         "gas_fraction": {"type": "number", "minimum": 0, "maximum": 1},
         "total_water_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+        "series": {
+            "type": "string",
+            "enum": ["set_all", "replace"],
+            "description": "Only for a source with a flow time series, and only as the user said: set_all writes "
+            "the flow at every time, replace drops the series for one constant flow.",
+        },
         "opening": {"type": "number", "minimum": 0, "maximum": 1},
         "setpoint": {"type": "number", "minimum": -1e9, "maximum": 1e9},
         "gain": {"type": "number", "minimum": -1e6, "maximum": 1e6},
         "integral_s": {"type": "number", "minimum": 1e-9, "maximum": 1e10},
         "derivative_s": {"type": "number", "minimum": 0, "maximum": 1e10},
+        "component": {**_NAME, "description": "TAG of the flowpath or node the statement is in."},
+        "keyword": _TOKEN,
+        "name": {**_NAME, "description": "LABEL of the statement."},
+        "key": _TOKEN,
+        "value": {"type": "number"},
+        "unit": {"type": "string", "maxLength": 16},
     },
     ["op"],
 )
@@ -132,9 +147,11 @@ _OP_FIELDS: Final = {
         "temperature_c",
         "gas_fraction",
         "total_water_fraction",
+        "series",
     ],
     "set_valve_opening": ["label", "opening"],
     "set_controller_value": ["label", *CONTROLLER_VALUE_FIELDS],
+    "set_case_value": ["component", "keyword", "name", "key", "value", "unit"],
 }
 _OP_REQUIRED: Final = {
     **{name: fields for name, fields in _OP_FIELDS.items()},
@@ -143,6 +160,7 @@ _OP_REQUIRED: Final = {
     "set_time_step": [],
     "set_thermal_value": [],
     "set_controller_value": ["label"],
+    "set_case_value": ["keyword", "key", "value"],
 }
 _OPERATION["allOf"] = [{
     "if": {"properties": {"op": {"const": op}}, "required": ["op"]},
@@ -151,15 +169,6 @@ _OPERATION["allOf"] = [{
         ["op", *_OP_REQUIRED[op]],
     ),
 } for op, fields in _OP_FIELDS.items()]
-
-
-def _operations(min_items: int) -> dict[str, Any]:
-    return {
-        "type": "array",
-        "items": _OPERATION,
-        "minItems": min_items,
-        "maxItems": 20,
-    }
 
 
 CASE_TRANSACTION_PARAMETER_SCHEMAS: Final = {
@@ -171,8 +180,8 @@ CASE_TRANSACTION_PARAMETER_SCHEMAS: Final = {
             "spec_hash": _HASH,
             "draft_id": _DRAFT,
             "destination_rel": _DESTINATION,
-            # Empty arrays reach allOf. Owner mode restates minItems 1.
-            "operations": _operations(0),
+            # Empty arrays reach allOf; owner mode there asks for at least one.
+            "operations": {"type": "array", "items": _OPERATION, "minItems": 0, "maxItems": 20},
         },
         ["operations"],
     ),
@@ -210,7 +219,8 @@ CASE_TRANSACTION_PARAMETER_SCHEMAS["case_edit_plan"]["allOf"] = [
                 "source": _PATH,
                 "source_hash": _HASH,
                 "destination_rel": _DESTINATION,
-                "operations": _operations(1),
+                # The root "operations" property types every item; repeating it here spent the budget too.
+                "operations": {"type": "array", "minItems": 1},
             },
             ["source", "source_hash", "operations"],
         ),
@@ -224,7 +234,7 @@ CASE_TRANSACTION_PARAMETER_SCHEMAS["case_edit_plan"]["allOf"] = [
                 "spec": {"type": "object"},
                 "spec_hash": _HASH,
                 "destination_rel": _DESTINATION,
-                "operations": _operations(0),
+                "operations": {"type": "array"},
             },
             ["spec", "spec_hash", "operations"],
         ),
@@ -243,7 +253,7 @@ CASE_TRANSACTION_PARAMETER_SCHEMAS["case_edit_plan"]["allOf"] = [
                 "spec": {"type": "object"},
                 "spec_hash": _HASH,
                 "destination_rel": _DESTINATION,
-                "operations": _operations(0),
+                "operations": {"type": "array"},
             },
             ["spec", "spec_hash", "destination_rel", "operations"],
         ),

@@ -48,6 +48,7 @@ class SweepParameterOptionResponse(BaseModel):
     path: str
     keyword: str
     key: str
+    current: str = ""
 
 
 class SweepParameterCatalogResponse(BaseModel):
@@ -94,6 +95,7 @@ def api_sweep_parameters(
                 path=parameter.path,
                 keyword=parameter.keyword,
                 key=parameter.key,
+                current=parameter.current,
             )
             for parameter in parameters
         ),

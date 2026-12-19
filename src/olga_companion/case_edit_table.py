@@ -2,24 +2,26 @@
 
 Each row maps to one operation of the closed edit grammar, so a hand edit goes through the same
 reviewed transaction as an assistant edit. A case the app compiled (it carries the CaseSpec marker)
-offers every typed value; any other GENKEY offers its INTEGRATION ENDTIME and each pipe's
-roughness, diameter and length, the edits the owner-byte path supports.
+offers every typed value; any other GENKEY, and one the app compiled that was changed by hand since,
+offers its end time, the listed values it writes itself (`owner_case_values`) and each pipe's
+roughness, diameter, length and rise, the edits the owner-byte path supports.
 """
 
 from __future__ import annotations
 
 import hashlib
-import math
 import re
 from pathlib import Path
 from typing import Any
 
-from . import case_transactions
+from . import genkey_edit, genkey_text
 from .case_compiler import derived_output_intervals
 from .case_lint import table_path
 from .case_spec_types import DEFAULT_DTSTART_S, DEFAULT_MINDT_S
 from .case_spec_recovery import UnsupportedSourceError, recover_case_spec
 from .case_spec import CaseSpec
+from .owner_case_values import OwnerCaseValue, owner_case_values
+from .owner_end_time import owner_end_time
 from .owner_pipe_length import owner_pipe_lengths
 from .owner_pipe_elevation import owner_pipe_elevations
 from .owner_pipe_values import owner_pipe_values
@@ -100,7 +102,9 @@ def _spec_rows(spec: CaseSpec) -> list[dict[str, Any]]:
                          {"op": "set_boundary_temperature", "node": node.label}))
     for source in spec.massflow_sources:
         rows.append(_row(f"massflow_sources.{source.label}.mass_flow_kg_s", source.label, "mass_flow_kg_s",
-                         source.mass_flow_kg_s, "kg/s", {"op": "set_source_massflow", "label": source.label},
+                         source.mass_flow_kg_s, "kg/s",
+                         # The row's note says that the new flow is written at every time.
+                         {"op": "set_source_massflow", "label": source.label, **({"series": "set_all"} if source.series else {})},
                          "series" if source.series else None))
     for item in spec.equipment:
         if getattr(item, "kind", None) != "valve":
@@ -141,33 +145,56 @@ _VALUE_OPS = {"diameter_m": "set_pipe_geometry", "roughness_m": "set_pipe_roughn
 
 
 def _owner_rows(text: str) -> list[dict[str, Any]]:
+    document = genkey_text.parse(text)
     values = {
         (flowpath, pipe, field): _row(f"flowpaths.{flowpath}.pipes.{pipe}.{field}", f"{flowpath}/{pipe}", field, value,
                                       "m", {"op": _VALUE_OPS[field], "flowpath": flowpath, "pipe": pipe})
-        for flowpath, pipe, field, value in owner_pipe_values(text)
+        for flowpath, pipe, field, value in owner_pipe_values(document)
     }
-    rises = {(flowpath, pipe): _elevation_row(flowpath, pipe, rise) for flowpath, pipe, rise in owner_pipe_elevations(text)}
+    rises = {(flowpath, pipe): _elevation_row(flowpath, pipe, rise) for flowpath, pipe, rise in owner_pipe_elevations(document)}
     lengths = []
-    for flowpath, pipe, length in owner_pipe_lengths(text):
+    for flowpath, pipe, length in owner_pipe_lengths(document):
         lengths += [values.pop(key) for key in ((flowpath, pipe, "roughness_m"), (flowpath, pipe, "diameter_m")) if key in values]
         lengths.append(_length_row(flowpath, pipe, length))
         if (flowpath, pipe) in rises:
             lengths.append(rises.pop((flowpath, pipe)))
     lengths += values.values()
     lengths += rises.values()
-    matches = case_transactions._endtime_matches(text)
-    if len(matches) != 1:
-        return lengths
-    unit = matches[0].group("unit")
-    if unit is not None and unit.casefold() not in case_transactions._SECOND_UNITS:
-        return lengths
-    try:
-        value = float(matches[0].group("number"))
-    except ValueError:
-        return lengths
-    if not math.isfinite(value):
-        return lengths
-    return [_row("integration.end_time_s", "ENDTIME", "end_time_s", value, "s", {"op": "set_integration"}), *lengths]
+    written = _written(text, document)
+    lengths = [
+        {**row, "written": shown}
+        if (shown := written.get((row["op"]["flowpath"], row["op"]["pipe"], row["field"]))) else row
+        for row in lengths
+    ]
+    stated = [_case_value_row(item) for item in owner_case_values(document)]
+    value = owner_end_time(document)
+    if value is None:
+        return [*stated, *lengths]
+    end_time = _row("integration.end_time_s", "ENDTIME", "end_time_s", value, "s", {"op": "set_integration"})
+    return [{**end_time, "written": written[("", "", "end_time_s")]}, *stated, *lengths]
+
+
+def _written(text: str, document: genkey_text.Document) -> dict[tuple[str, str, str], str]:
+    """(flowpath, pipe, field) -> the value with the unit the file writes. A rise has no single value."""
+    shown: dict[tuple[str, str, str], str] = {}
+    for statement in document.statements:
+        if statement.keyword == "INTEGRATION" and (value := statement.get("ENDTIME")) is not None:
+            shown[("", "", "end_time_s")] = genkey_edit.written_value(text, value)
+        if statement.keyword != "PIPE" or statement.component is None:
+            continue
+        place = (statement.component.tag, statement.word("LABEL"))
+        for field, keys in (("roughness_m", ("ROUGHNESS",)), ("diameter_m", ("DIAMETER",)), ("length_m", ("LENGTH", "LSEGMENT"))):
+            value = next((found for key in keys if (found := statement.get(key)) is not None), None)
+            if value is not None:
+                shown[(*place, field)] = genkey_edit.written_value(text, value)
+    return shown
+
+
+def _case_value_row(item: OwnerCaseValue) -> dict[str, Any]:
+    """A value shown and typed in the file's own unit."""
+    op: dict[str, Any] = {"op": "set_case_value", "keyword": item.keyword, "key": item.key}
+    op |= {name: value for name, value in (("component", item.component), ("name", item.name), ("unit", item.unit)) if value}
+    return _row(f"values.{item.target}.{item.key}", item.target, "value", item.value, item.unit, op)
 
 
 def _with_keywords(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -182,14 +209,15 @@ def editable_rows(source: Path) -> dict[str, Any]:
     try:
         spec = recover_case_spec(source)
     except UnsupportedSourceError as exc:
-        if exc.reason != "provenance marker is absent":
-            # Made by the app and changed by hand since: the planner refuses every edit, so offer none.
-            return {"source_hash": source_hash, "marked": False, "rows": [], "reason": "not_exact_compile"}
+        if exc.rebuild:
+            return {"source_hash": source_hash, "marked": False, "rows": [], "reason": "old_format"}
         try:
-            text = content.decode("utf-8")
-        except UnicodeError:
-            return {"source_hash": source_hash, "marked": False, "rows": []}
-        return {"source_hash": source_hash, "marked": False, "rows": _with_keywords(_owner_rows(text))}
+            text, _ = genkey_text.decode(content)
+        except genkey_text.GenkeyTextError:
+            return {"source_hash": source_hash, "marked": False, "rows": [], "reason": "unreadable"}
+        result = {"source_hash": source_hash, "marked": False, "rows": _with_keywords(_owner_rows(text))}
+        # Made by the app and changed by hand since: edited like any other file, and said so.
+        return {**result, "reason": "changed_by_hand"} if exc.marked else result
     return {"source_hash": source_hash, "marked": True, "rows": _with_keywords(_spec_rows(spec))}
 
 

@@ -34,7 +34,8 @@ def test_sweep_execute_runs_all_cases_with_one_human_approval(
     monkeypatch.setenv("OLGA_EXE_PATH", str(FAKE_OLGA))
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -68,7 +69,7 @@ def test_sweep_execute_requires_explicit_approval(tmp_path: Path) -> None:
     """Given a planned sweep, When approval is absent, Then no case run is started."""
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -138,7 +139,7 @@ def test_sweep_pins_base_case_runtime_selection_for_generated_children(
     )
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -163,7 +164,7 @@ def test_sweep_children_reject_same_metadata_runtime_replacement_before_launch(
     monkeypatch.setenv("OLGA_EXE_PATH", str(runtime))
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -191,7 +192,7 @@ def test_sweep_cancel_stops_all_running_cases(
     monkeypatch.setenv("FAKE_OLGA_SLEEP", "30")
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,

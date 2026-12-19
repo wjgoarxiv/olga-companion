@@ -21,7 +21,8 @@ def test_sweep_execution_rejects_any_child_drift_before_starting_children(
     monkeypatch.setenv("OLGA_EXE_PATH", str(FAKE_OLGA))
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -58,7 +59,7 @@ def test_sweep_execution_rejects_changed_base_companion_before_starting_children
         target = tmp_path / "state.rsw"
         target.write_bytes(b"approved restart")
         base.write_text(f'RESTART READFILE=ON, FILE="./state.rsw"\n{base.read_text()}')
-    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600,7200"], "oat", 5, 30)
+    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600 s,7200 s"], "oat", 5, 30)
     target.write_bytes(target.read_bytes() + b"\nunapproved change")
     child_calls: list[str] = []
     monkeypatch.setattr(
@@ -80,7 +81,7 @@ def test_sweep_preflights_every_materialized_child_before_starting_any_child(
     monkeypatch.setenv("OLGA_EXE_PATH", str(FAKE_OLGA))
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -126,7 +127,7 @@ def test_sweep_later_child_drift_after_preflight_cannot_launch_changed_bytes(
     monkeypatch.setenv("OLGA_EXE_PATH", str(FAKE_OLGA))
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,

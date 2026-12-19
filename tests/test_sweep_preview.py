@@ -25,7 +25,8 @@ def test_sweep_preview_persists_generated_cases(tmp_path: Path) -> None:
     """Given a resolvable base case, When a sweep is previewed, Then it gets a stable approval id and case list."""
     preview = preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,
@@ -109,7 +110,7 @@ def test_sweep_execution_rejects_workspace_generation_changed_after_preview(
     new.mkdir()
     base = _resolvable_case(old)
     config.set_workspace_root(str(old))
-    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600,7200"], "oat", 5, 30)
+    preview = preview_sweep(str(base), ["INTEGRATION.ENDTIME=3600 s,7200 s"], "oat", 5, 30)
     child_calls: list[str] = []
     monkeypatch.setattr(
         "olga_companion.sweep_execution.runner.execute_run",
@@ -135,7 +136,7 @@ def test_direct_sweep_execute_api_returns_conflict_for_stale_preview(
     config.set_workspace_root(str(old))
     preview = preview_sweep(
         str(_resolvable_case(old)),
-        ["INTEGRATION.ENDTIME=3600,7200"],
+        ["INTEGRATION.ENDTIME=3600 s,7200 s"],
         "oat",
         5,
         30,

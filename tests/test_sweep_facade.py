@@ -33,7 +33,8 @@ def _fake_olga(monkeypatch: pytest.MonkeyPatch) -> None:
 def _preview(tmp_path: Path) -> dict[str, Any]:
     return sweep_execution.preview_sweep(
         str(_resolvable_case(tmp_path)),
-        ["INTEGRATION.ENDTIME=3600"],
+        # existing-case-edit-accuracy, finding 4: the case writes ENDTIME in h, so a sweep value states its unit.
+        ["INTEGRATION.ENDTIME=3600 s"],
         "oat",
         5,
         30,

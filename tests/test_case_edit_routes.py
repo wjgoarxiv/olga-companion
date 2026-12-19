@@ -102,14 +102,17 @@ def test_rows_are_the_values_of_the_case_spec(ws: Path) -> None:
     }
 
 
-def test_a_case_without_the_marker_offers_only_endtime(ws: Path) -> None:
+def test_a_case_without_the_marker_offers_the_numbers_it_writes(ws: Path) -> None:
     case = ws / "hand.genkey"
     case.write_text(
         'CASE LABEL=hand\nINTEGRATION ENDTIME=7200 s, DTSTART=0.01 s\nENDCASE\n', encoding="utf-8"
     )
     rows = case_edit_table.editable_rows(case)
     assert rows["marked"] is False
-    assert [(row["id"], row["value"]) for row in rows["rows"]] == [("integration.end_time_s", 7200.0)]
+    # existing-case-edit-accuracy, finding 9: the other listed numbers the file writes are offered too.
+    assert [(row["id"], row["value"]) for row in rows["rows"]] == [
+        ("integration.end_time_s", 7200.0), ("values.INTEGRATION.DTSTART", 0.01),
+    ]
 
 
 def test_rows_refuse_a_path_outside_the_workspace(ws: Path, tmp_path: Path) -> None:
@@ -247,7 +250,8 @@ def test_a_case_the_app_did_not_compile_edits_its_end_time_end_to_end(ws: Path) 
     case = _install(ws, "simple-pipeline")
     rows = _rows(case)
     assert rows["marked"] is False
-    assert [row["id"] for row in rows["rows"]] == ["integration.end_time_s"] + [
+    # existing-case-edit-accuracy, finding 9 (plan row 9): values the file writes itself are offered too, between these.
+    assert [row["id"] for row in rows["rows"] if row["field"] != "value"] == ["integration.end_time_s"] + [
         f"flowpaths.FLOWPATH_1.pipes.Pipe_{n}.{field}"
         for n in (1, 2, 3) for field in ("roughness_m", "diameter_m", "length_m", "elevation_m")
     ]
@@ -258,12 +262,15 @@ def test_a_case_the_app_did_not_compile_edits_its_end_time_end_to_end(ws: Path) 
     assert _row(_rows(ws / plan["destination_rel"]), "integration.end_time_s")["value"] == 7200.0
 
 
-def test_an_app_case_changed_by_hand_offers_no_rows(ws: Path) -> None:
+# existing-case-edit-accuracy, finding 9 (plan row 9): it offered no rows before; now its own text is edited, and the table says so.
+def test_an_app_case_changed_by_hand_is_edited_as_its_own_text(ws: Path) -> None:
     case = _install(ws, "valve-shut-in")
     case.write_bytes(case.read_bytes() + b"! a note added by hand\n")
     rows = _rows(case)
-    assert rows["rows"] == []
-    assert rows["reason"] == "not_exact_compile"
+    assert rows["marked"] is False and rows["reason"] == "changed_by_hand"
+    plan = _plan(rows, [{"op": "set_integration", "end_time_s": 7200.0}]).json()
+    assert plan["publishable"] is True, plan
+    assert [change["key"] for change in plan["changes"]] == ["ENDTIME"]
 
 
 def test_an_infinite_end_time_offers_no_row(tmp_path: Path) -> None:
@@ -396,11 +403,12 @@ def test_timing_rules_refuse_a_bad_edit(ws: Path, operation: dict) -> None:
         assert response.json()["publishable"] is False
 
 
-def test_a_hand_made_case_still_offers_only_endtime(ws: Path) -> None:
+def test_a_hand_made_case_offers_the_numbers_it_writes(ws: Path) -> None:
     case = ws / "hand.genkey"
     case.write_text('CASE LABEL=hand\nINTEGRATION ENDTIME=7200 s, MAXDT=10 s\nENDCASE\n', encoding="utf-8")
     rows = case_edit_table.editable_rows(case)["rows"]
-    assert [row["id"] for row in rows] == ["integration.end_time_s"]
+    # existing-case-edit-accuracy, finding 9: the other listed numbers the file writes are offered too.
+    assert [row["id"] for row in rows] == ["integration.end_time_s", "values.INTEGRATION.MAXDT"]
 
 
 def test_coverage_names_each_timing_key(ws: Path) -> None:

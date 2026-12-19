@@ -15,7 +15,8 @@ const display = {
         kind: 'fluids_draft_mfl',
         fields: [row('file', 'synthetic.mfl'), row('label', 'SYN1'), row('model', 'SRK')],
       },
-      { index: 2, kind: 'case_publish', fields: [row('file', 'cases/new.genkey')] },
+      // existing-case-edit-accuracy, finding 7: a save step is approvable only with its inputs or changes, which the server always sends.
+      { index: 2, kind: 'case_publish', fields: [row('file', 'cases/new.genkey')], inputs: [{ group: 'Case', name: 'End time', value: '3600', unit: 's' }] },
       {
         index: 3,
         kind: 'run_execute',

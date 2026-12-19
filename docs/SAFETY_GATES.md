@@ -6,6 +6,8 @@
 - All edits must happen on a new copy: the approved copy is saved beside the original in the workspace (for example `demo.edit1.genkey`), and the original keeps its bytes.
 - A `.bak` file must be created beside the sandbox working copy before writer execution.
 - Validation must run after every edit before success is reported.
+- An edit of a value is exact or refused. Text outside the changed values stays as it was, and a refusal gives its reason.
+- Every value that differs in the new file, including values that move along with the edited one, is listed before approval.
 - The response must include whether the source hash changed.
 
 ## Trust-boundary input validation

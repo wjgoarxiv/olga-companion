@@ -57,6 +57,8 @@ export interface SweepParameterOption {
   path: string;
   keyword: string;
   key: string;
+  /** The value the case writes now, with its unit. */
+  current?: string;
 }
 
 export interface SweepParameterCatalog {

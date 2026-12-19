@@ -17,7 +17,7 @@ const VALUE_MODES: readonly { readonly id: SweepValueMode; readonly labelKey: 's
 
 export function SweepValueBuilder({ value, disabled, onChange }: SweepValueBuilderProps) {
   const { t } = useLocale();
-  const initialRange = readRangeSweepValues(value, { start: 3600, stop: 7200, count: 2, unit: '' });
+  const initialRange = readRangeSweepValues(value, { start: 3600, stop: 7200, count: 2, unit: 's' });
   const [mode, setMode] = useState<SweepValueMode>('range');
   const [start, setStart] = useState(initialRange.start);
   const [stop, setStop] = useState(initialRange.stop);

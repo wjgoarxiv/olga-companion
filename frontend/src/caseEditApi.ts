@@ -1,5 +1,6 @@
 import type { KeywordCoverage } from './runContracts';
 import type { CaseEditRow } from './caseEditModel.mjs';
+import type { ValueChange } from './valueChanges.mjs';
 import { apiFetch } from './sessionTransport';
 
 export type CaseEditRows = {
@@ -8,10 +9,10 @@ export type CaseEditRows = {
   readonly context_generation: number;
   readonly marked: boolean;
   readonly rows: readonly CaseEditRow[];
-  /** `not_exact_compile`: made by the app and changed by hand since, so no typed edit applies. */
+  /** `changed_by_hand`: made by the app and changed since, so edited as its own text; `unreadable` and `old_format`: no rows. */
   readonly reason?: string;
   /** Every keyword.key of the case: changeable in this table, only in a sweep, or not here. */
-  readonly coverage?: KeywordCoverage;
+  readonly coverage?: KeywordCoverage | null;
 };
 
 export type CaseEditPlan = {
@@ -22,9 +23,11 @@ export type CaseEditPlan = {
   readonly destination_rel: string;
   readonly publishable: boolean;
   readonly semantic_diff?: readonly { path: string; before: string; after: string }[];
+  /** Every value that differs in the new file, linked ones too. */
+  readonly changes?: readonly ValueChange[];
   readonly text_diff?: readonly string[];
   readonly diff_truncated?: boolean;
-  readonly validation?: { clean: boolean; diagnostics: readonly string[]; warnings?: readonly string[]; warning_count?: number };
+  readonly validation?: { clean: boolean; diagnostics: readonly string[]; warnings?: readonly string[]; warning_count?: number; existing?: readonly string[]; existing_count?: number };
   readonly errors?: readonly { code: string; message: string; evidence: string }[];
 };
 

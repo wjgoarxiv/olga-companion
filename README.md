@@ -175,12 +175,13 @@ Eleven ready-made air–water cases, from one horizontal pipe to three wells joi
 <td colspan="2" valign="top">
 
 **Edit values by hand**<br />
-Press **Edit values** on an open case to change values without the assistant, in bar, °C, kg/s, %, mm and m: end time, time steps and output intervals, boundary pressure and temperature, mass flow, valve opening, controller settings, ambient temperature and heat transfer, wall properties, and each pipe's roughness, inner diameter, length and rise. A longer or shorter pipe keeps its line in shape: the pipes after it and the outlet move with it. The change gets the same checks as an assistant edit: it is compiled and validated, you see what changes, and nothing is saved until you press **Approve and save**. The result is a new file beside the original, and the original is never changed. For a case the app did not make, the table offers the end time and each pipe's roughness, diameter, length and rise; ask the assistant for other changes.
+Press **Edit values** on an open case to change values without the assistant, in bar, °C, kg/s, %, mm and m: end time, time steps and output intervals, boundary pressure and temperature, mass flow, valve opening, controller settings, ambient temperature and heat transfer, wall properties, and each pipe's roughness, inner diameter, length and rise. A longer or shorter pipe keeps its line in shape: the pipes after it and the outlet move with it. The change gets the same checks as an assistant edit: it is compiled and validated, you see what changes, and nothing is saved until you press **Approve and save**. The result is a new file beside the original, and the original is never changed. The review lists every value that will differ in the new file, including values that move along with yours.<br />
+For a case the app did not make, or one changed by hand since, the table offers numbers the file already writes: end time, time steps, output intervals, each pipe's roughness, diameter, length and rise, node pressure and temperature, source flow and temperature, valve opening and diameter, controller settings, initial conditions, reservoir contact pressure and temperature, and ambient temperature and heat transfer. Everything else in the file stays as it was. The app refuses an edit, with the reason, when it cannot make it exactly: lists, tables and time series, values the file does not write, names that fit more than one place, and adding or removing pipes or equipment in such a case.
 
 </td>
 </tr>
 <tr>
-<td colspan="2"><img src="./assets/screens/08-edit-values.png" alt="The value table's review: OUTLET boundary pressure from 5 bar to 6 bar, the validated copy and the Approve and save button" /></td>
+<td colspan="2"><img src="./assets/screens/08-edit-values.png" alt="The value table's review: OUTLET boundary pressure from 2 bar to 5 bar, the list of every value that changes in the new file, the passed check and the Approve and save button" /></td>
 </tr>
 </table>
 
@@ -299,7 +300,7 @@ Every entry runs the same command. The `@v…` part at the end of the address is
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
 ```
 
 Start `codex` in the folder that holds your cases. `codex mcp list` shows the entry.
@@ -313,7 +314,7 @@ Start `codex` in the folder that holds your cases. `codex mcp list` shows the en
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
     }
   }
 }
@@ -331,7 +332,7 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -350,7 +351,7 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.38", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }

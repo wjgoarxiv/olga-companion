@@ -21,7 +21,9 @@ export type CaseEditField =
   | 'setpoint'
   | 'gain'
   | 'integral_s'
-  | 'derivative_s';
+  | 'derivative_s'
+  /** One number of a case the app did not make, in the file's own unit; `op.key` names it. */
+  | 'value';
 
 export type CaseEditRow = {
   readonly id: string;
@@ -33,6 +35,8 @@ export type CaseEditRow = {
   readonly note?: 'schedule' | 'series' | 'derived' | 'unset';
   /** The OLGA KEYWORD.KEY the row changes, e.g. PARAMETERS.SETPOINT. */
   readonly keyword?: string;
+  /** The value as the file writes it, with its unit. */
+  readonly written?: string;
 };
 
 export type CellResult = { ok: true; value: number } | { ok: false; error: string };
@@ -42,6 +46,10 @@ export type BuildResult =
 
 export function cellField(row: CaseEditRow): string;
 export function displayUnit(field: string): string;
+export function rowUnit(row: CaseEditRow): string;
+export function writtenValue(row: CaseEditRow): string | null;
+export function matchingRows(rows: readonly CaseEditRow[], query: string, labelOf: (row: CaseEditRow) => string): readonly CaseEditRow[];
+export function planExisting(plan: unknown): string[];
 export function withUnit(row: CaseEditRow, shown: string): string;
 export function unitInBrackets(row: CaseEditRow): string;
 export function displayValue(row: CaseEditRow): number;
