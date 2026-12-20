@@ -539,6 +539,6 @@ OLGA is a product of SLB. This is an independent companion application, not affi
 
 <div align="center">
 
-Made by **[Woojin Go](https://github.com/wjgoarxiv)** · <a href="#olga-companion">Back to top ↑</a>
+Made by <a href="https://github.com/wjgoarxiv"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-mark-dark.svg" /><img src="./docs/assets/readme/woojin-go-mark-light.svg" height="28" align="absmiddle" alt="" /></picture><b>Woojin Go</b></a> · <a href="#olga-companion">Back to top ↑</a>
 
 </div>

@@ -559,6 +559,6 @@ OLGA는 SLB의 제품입니다. 이 앱은 독립적으로 만든 보조 앱이�
 
 <div align="center">
 
-만든 사람 **[Woojin Go](https://github.com/wjgoarxiv)** · <a href="#olga-companion">맨 위로 ↑</a>
+만든 사람 <a href="https://github.com/wjgoarxiv"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-mark-dark.svg" /><img src="./docs/assets/readme/woojin-go-mark-light.svg" height="28" align="absmiddle" alt="" /></picture><b>Woojin Go</b></a> · <a href="#olga-companion">맨 위로 ↑</a>
 
 </div>
