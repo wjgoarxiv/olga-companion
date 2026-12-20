@@ -537,8 +537,19 @@ The source code is under the [Apache License 2.0](./LICENSE). The Windows instal
 
 OLGA is a product of SLB. This is an independent companion application, not affiliated with, endorsed by or sponsored by SLB.
 
-<div align="center">
+<br>
 
-Made by <a href="https://github.com/wjgoarxiv"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-mark-dark.svg" /><img src="./docs/assets/readme/woojin-go-mark-light.svg" height="28" align="absmiddle" alt="" /></picture><b>Woojin Go</b></a> · <a href="#olga-companion">Back to top ↑</a>
+<p align="center">
+  <a href="./README.ko.md">한국어</a> · <a href="https://github.com/wjgoarxiv/olga-companion/releases/latest">Get the app</a> · <a href="https://github.com/wjgoarxiv/olga-companion/issues">Issues</a> · <a href="#olga-companion">Back to top ↑</a>
+</p>
 
-</div>
+<p align="center">
+  <sub>Designed by</sub><br>
+  <a href="https://github.com/wjgoarxiv">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-lockup-dark.svg">
+      <img src="./docs/assets/readme/woojin-go-lockup-light.svg" width="160" alt="WOOJIN GO">
+    </picture>
+  </a><br>
+  <sub><a href="https://github.com/wjgoarxiv">github.com/wjgoarxiv</a></sub>
+</p>

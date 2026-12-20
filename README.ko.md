@@ -557,8 +557,19 @@ npm run dev:app        # 프론트엔드 :5273, 사이드카 :8865
 
 OLGA는 SLB의 제품입니다. 이 앱은 독립적으로 만든 보조 앱이며 SLB와 제휴하거나 SLB의 보증·후원을 받지 않았습니다.
 
-<div align="center">
+<br>
 
-만든 사람 <a href="https://github.com/wjgoarxiv"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-mark-dark.svg" /><img src="./docs/assets/readme/woojin-go-mark-light.svg" height="28" align="absmiddle" alt="" /></picture><b>Woojin Go</b></a> · <a href="#olga-companion">맨 위로 ↑</a>
+<p align="center">
+  <a href="./README.md">English</a> · <a href="https://github.com/wjgoarxiv/olga-companion/releases/latest">앱 받기</a> · <a href="https://github.com/wjgoarxiv/olga-companion/issues">Issues</a> · <a href="#olga-companion">맨 위로 ↑</a>
+</p>
 
-</div>
+<p align="center">
+  <sub>Designed by</sub><br>
+  <a href="https://github.com/wjgoarxiv">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/woojin-go-lockup-dark.svg">
+      <img src="./docs/assets/readme/woojin-go-lockup-light.svg" width="160" alt="WOOJIN GO">
+    </picture>
+  </a><br>
+  <sub><a href="https://github.com/wjgoarxiv">github.com/wjgoarxiv</a></sub>
+</p>
