@@ -311,8 +311,8 @@
 .trend-readout { position: absolute; top: 0; left: 0; z-index: 1; display: inline-block; margin: 0; pointer-events: none; padding: 5px 10px; color: var(--on-select); background: var(--select); border: 1px solid var(--hairline); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trend-crosshair { stroke: var(--ink-2); stroke-dasharray: 3 3; stroke-width: 1; transition: transform var(--d-ui) var(--ease-ui); }
 .trend-brush { fill: var(--ink); opacity: 0.12; }
-.trend-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trend-draw-in 600ms var(--ease-enter) forwards; }
-@keyframes trend-draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.trend-draw { animation: trend-draw-in 600ms var(--ease-enter); }
+@keyframes trend-draw-in { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px); } }
 .trend-inspect { fill: var(--raised); stroke: var(--info); stroke-width: 2.5; }
 html[data-motion="subtle"] .trend-draw,
 html[data-motion="off"] .trend-draw,
@@ -320,13 +320,10 @@ html[data-motion="subtle"] .rv-chip,
 html[data-motion="off"] .rv-chip,
 html[data-motion="subtle"] .rv-chart-wrap,
 html[data-motion="off"] .rv-chart-wrap { animation: none; }
-html[data-motion="subtle"] .trend-draw,
-html[data-motion="off"] .trend-draw { stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion]) .trend-draw,
   :root:not([data-motion]) .rv-chip,
   :root:not([data-motion]) .rv-chart-wrap { animation: none; }
-  :root:not([data-motion]) .trend-draw { stroke-dashoffset: 0; }
 }
 .profile-y-title { fill: var(--ink-2); font-size: var(--fs-xs); font-weight: 700; }
 .evidence-series { display: grid; gap: 8px; min-width: 0; }

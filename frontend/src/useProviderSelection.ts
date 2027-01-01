@@ -1,29 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadProviderSelection, saveProviderSelection } from './providerSelectionApi';
+import { loadProviderSelection, saveProviderSelection, type ProviderSelection } from './providerSelectionApi';
 import type { ProviderInfo } from './types';
 
+/** Keep the current choice while the lists still offer it; otherwise fall back to the first one offered. */
+function fitToProviders(current: ProviderSelection, next: ProviderInfo[], keepProvider: boolean): ProviderSelection {
+  const listed = next.find((candidate) => candidate.provider === current.provider);
+  const selected = listed && (listed.has_catalog || keepProvider)
+    ? listed
+    : next.find((candidate) => candidate.has_catalog);
+  if (!selected) return current;
+  const model = selected.models.some((candidate) => candidate.id === current.model)
+    ? current.model
+    : selected.models[0]?.id ?? current.model;
+  return { ...current, provider: selected.provider, model };
+}
+
 export function useProviderSelection() {
-  const [provider, setProvider] = useState('openai');
-  const [model, setModel] = useState('');
-  const [effort, setEffort] = useState('medium');
+  // One value, so a list and the saved choice arriving together cannot mix one provider with another's model.
+  const [selection, setSelection] = useState<ProviderSelection>({ provider: 'openai', model: '', variant: 'medium' });
   const [online, setOnline] = useState(false);
   const [selectionReady, setSelectionReady] = useState(false);
   const selectionReadyRef = useRef(false);
+  // Only a choice made in the UI is saved; a fallback the app picks by itself must not replace the saved one.
+  const chosenRef = useRef(false);
+
+  function choose(change: Partial<ProviderSelection>) {
+    chosenRef.current = true;
+    setSelection((current) => ({ ...current, ...change }));
+  }
 
   function applyRuntimeProviders(next: ProviderInfo[]) {
-    const firstConnected = next.find((candidate) => candidate.has_catalog);
-    setProvider((currentProvider) => {
-      const current = next.find((candidate) => candidate.provider === currentProvider);
-      const keepSaved = selectionReadyRef.current && current != null;
-      const selected = current && (current.has_catalog || keepSaved) ? current : firstConnected;
-      if (!selected) return currentProvider;
-      setModel((currentModel) => (
-        selected.models.some((candidate) => candidate.id === currentModel)
-          ? currentModel
-          : selected.models[0]?.id ?? currentModel
-      ));
-      return selected.provider;
-    });
+    const keepProvider = selectionReadyRef.current;
+    setSelection((current) => fitToProviders(current, next, keepProvider));
   }
 
   useEffect(() => {
@@ -33,9 +41,8 @@ export function useProviderSelection() {
       .then((saved) => {
         if (cancelled) return;
         if (saved) {
-          setProvider(saved.provider);
-          setModel(saved.model);
-          setEffort(saved.variant || 'medium');
+          chosenRef.current = false;
+          setSelection(saved);
         }
         selectionReadyRef.current = true;
         setSelectionReady(true);
@@ -51,17 +58,18 @@ export function useProviderSelection() {
   }, [online]);
 
   useEffect(() => {
-    if (!selectionReady || !provider || !model) return;
-    void saveProviderSelection({ provider, model, variant: effort }).catch(() => undefined);
-  }, [selectionReady, provider, model, effort]);
+    if (!chosenRef.current || !selectionReady || !selection.provider || !selection.model) return;
+    chosenRef.current = false;
+    void saveProviderSelection(selection).catch(() => undefined);
+  }, [selectionReady, selection]);
 
   return {
-    provider,
-    setProvider,
-    model,
-    setModel,
-    effort,
-    setEffort,
+    provider: selection.provider,
+    setProvider: (provider: string) => choose({ provider }),
+    model: selection.model,
+    setModel: (model: string) => choose({ model }),
+    effort: selection.variant,
+    setEffort: (variant: string) => choose({ variant }),
     setOnline,
     applyRuntimeProviders,
   };

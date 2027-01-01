@@ -300,7 +300,7 @@ Every entry runs the same command. The `@v…` part at the end of the address is
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"]
 ```
 
 Start `codex` in the folder that holds your cases. `codex mcp list` shows the entry.
@@ -314,7 +314,7 @@ Start `codex` in the folder that holds your cases. `codex mcp list` shows the en
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"]
     }
   }
 }
@@ -332,7 +332,7 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -351,7 +351,7 @@ Start `gemini` in your case folder. `gemini mcp list` should say **Connected**. 
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }

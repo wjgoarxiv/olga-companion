@@ -309,7 +309,7 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```toml
 [mcp_servers.olga-companion]
 command = "uvx"
-args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
+args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"]
 ```
 
 사례가 있는 폴더에서 `codex`를 시작하세요. `codex mcp list`에 항목이 보이면 됩니다.
@@ -323,7 +323,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcpServers": {
     "olga-companion": {
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"]
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"]
     }
   }
 }
@@ -341,7 +341,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
   "mcp": {
     "olga-companion": {
       "type": "local",
-      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
+      "command": ["uvx", "--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"],
       "enabled": true
     }
   }
@@ -360,7 +360,7 @@ args = ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/ol
     "olga-companion": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.39", "olga-companion-mcp"],
+      "args": ["--from", "olga-companion[results] @ git+https://github.com/wjgoarxiv/olga-companion@v0.1.40", "olga-companion-mcp"],
       "env": { "OLGA_WORKSPACE_DIR": "${workspaceFolder}" }
     }
   }

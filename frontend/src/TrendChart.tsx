@@ -194,7 +194,7 @@ export default function TrendChart({
             className="trend-brush"
           />
         )}
-        <path d={geometry.path} transform="translate(76 24)" className="trend-line trend-draw" pathLength={1} fill="none" />
+        <path d={geometry.path} transform="translate(76 24)" className="trend-line trend-draw" fill="none" />
         {overlayPaths.map((overlay) => overlay.d !== '' && (
           <path key={overlay.key} d={overlay.d} fill="none" stroke={overlay.color} strokeWidth={2} />
         ))}

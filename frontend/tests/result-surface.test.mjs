@@ -36,7 +36,7 @@ test('trend chart zooms by brush, resets, and reads out with units', async () =>
   assert.match(chart, /niceTicks/, 'axes use nice ticks');
   assert.match(chart, /readout|Readout/i, 'hover shows a crosshair readout');
   assert.match(chart, /formatUnit/, 'the readout carries a formatted unit');
-  assert.match(chart, /pathLength/, 'series draw in without measuring length');
+  assert.match(chart, /trend-draw/, 'series draw in');
   assert.match(layout, /bounds/, 'brush commits a bounded view range');
   assert.match(layout, /resetBrush|brushReset|range.*full/i, 'zoom resets to full');
 });
